@@ -3,13 +3,14 @@
 export const SCENES = ['casa', 'bosc', 'neu', 'nit'] as const;
 export type Scene = (typeof SCENES)[number];
 
-/** Mantes (fons blanc): ratlles negres, vermelles, verdes o quadrícula. */
+/** Mantes: estampats en blanc i negre (no colors). L'ordre és l'índex que viatja a l'enllaç. */
 export const MANTES = [
-  { id: 'negra', stripe: '#111111', lattice: false, label: 'Ratlles negres' },
-  { id: 'vermella', stripe: '#FF2A1F', lattice: false, label: 'Ratlles vermelles' },
-  { id: 'verda', stripe: '#1FA02A', lattice: false, label: 'Ratlles verdes' },
-  { id: 'quadres', stripe: '#111111', lattice: true, label: 'Quadrícula' },
+  { id: 'diagonals', label: 'Ratlles diagonals' },
+  { id: 'rectes', label: 'Ratlles rectes' },
+  { id: 'punts', label: 'Punts' },
+  { id: 'quadres', label: 'Quadres' },
 ] as const;
+export type MantaId = (typeof MANTES)[number]['id'];
 
 export const FOODS = ['mandarina', 'torro', 'cava', 'llet', 'neules'] as const;
 export type Food = (typeof FOODS)[number];

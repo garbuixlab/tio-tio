@@ -8,18 +8,22 @@ import { decodeTio } from '../lib/link';
 import type { Food, SharedTio } from '../lib/model';
 import Scene, { type Drop } from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
-import { REGAL } from '../pixel/sprites';
+import { CAPSA } from '../pixel/sprites';
 import { Header, HowTo } from '../components/ui';
 
 const HITS = 5;
 const SAYS = ['Ai!', 'Més fort!', 'Ja ve, ja ve…', 'Gairebé!', 'Caga tió!'];
 const ATE: Record<Food, string> = { mandarina: 'mandarines', torro: 'torró', cava: 'cava', llet: 'llet calenta', neules: 'neules' };
 
-/** Botó en pixel art (cantonades esglaonades), vermell. */
+/** Cantonades esglaonades (1 unitat de píxel): botons i rotllo del paper. */
+const notch = (u: string) =>
+  `polygon(0 ${u},${u} ${u},${u} 0,calc(100% - ${u}) 0,calc(100% - ${u}) ${u},100% ${u},100% calc(100% - ${u}),calc(100% - ${u}) calc(100% - ${u}),calc(100% - ${u}) 100%,${u} 100%,${u} calc(100% - ${u}),0 calc(100% - ${u}))`;
+
+/** Botó vermell en pixel art (esbós): majúscules, cantonades esglaonades. */
 function PixelButton({ children, onClick, href }: { children: React.ReactNode; onClick?: () => void; href?: string }) {
   const cls =
-    'inline-grid min-h-[52px] place-items-center bg-red px-6 font-pixel text-[18px] uppercase tracking-[0.02em] text-white transition-transform duration-100 active:scale-[0.97]';
-  const style = { clipPath: 'polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))' };
+    'inline-grid min-h-[calc(var(--u)*7)] place-items-center bg-red px-[calc(var(--u)*3)] font-pixel text-[calc(var(--u)*2.6)] uppercase leading-none text-white transition-transform duration-100 active:scale-[0.97]';
+  const style = { clipPath: notch('var(--u)') };
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls} style={style}>
       {children}
@@ -31,7 +35,11 @@ function PixelButton({ children, onClick, href }: { children: React.ReactNode; o
   );
 }
 
-/** El regal obert: el paper surt de la capsa amb un spring. */
+/**
+ * El regal obert (esbós): capsa oberta a l'esquerra i el paper amb la vora gruixuda i el rotllo a baix.
+ * Tot es mesura en `--u` (un píxel de l'esbós), que s'adapta a la pantalla.
+ * El paper surt de la capsa (apple-design §7: neix d'on ve) amb un spring.
+ */
 function GiftReveal({ tio, onClose }: { tio: SharedTio; onClose: () => void }) {
   const reduce = useReducedMotion();
   const [showCode, setShowCode] = useState(false);
@@ -44,65 +52,82 @@ function GiftReveal({ tio, onClose }: { tio: SharedTio; onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <motion.div className="fixed inset-0 z-50 overflow-y-auto bg-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="El teu regal">
+    <motion.div
+      className="fixed inset-0 z-50 overflow-y-auto bg-white [--u:clamp(4px,min(1.9vw,1.15vh),8px)]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="El teu regal"
+    >
       <button type="button" onClick={onClose} aria-label="Tanca" className="fixed right-3 top-[max(12px,env(safe-area-inset-top))] z-10 grid h-11 w-11 place-items-center text-[26px] text-muted hover:text-ink">
         ×
       </button>
-      <div className="flex min-h-full items-center justify-center gap-6 px-5 py-16 sm:gap-10">
-        {/* La capsa, a l'esquerra (a l'escriptori) */}
+      <div className="flex min-h-full flex-col items-center justify-center gap-[calc(var(--u)*4)] px-5 py-14 sm:flex-row sm:items-end">
+        {/* La capsa oberta */}
         <motion.svg
-          viewBox="0 0 21 19"
+          viewBox={`0 0 ${CAPSA[0].length} ${CAPSA.length}`}
           shapeRendering="crispEdges"
-          className="hidden w-28 shrink-0 self-center sm:block"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -8 }}
-          animate={{ opacity: 1, scale: 1, rotate: reduce ? 0 : -6 }}
+          className="w-[calc(var(--u)*27)] shrink-0 sm:mb-[calc(var(--u)*13)]"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.85, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', bounce: 0.35, duration: 0.5 }}
           aria-hidden
         >
-          <Pix sprite={REGAL} />
+          <Pix sprite={CAPSA} color="#111111" />
         </motion.svg>
 
         {/* El paper */}
         <motion.article
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 80, scaleY: 0.7 }}
-          animate={{ opacity: 1, y: 0, scaleY: 1 }}
-          transition={{ type: 'spring', bounce: 0.25, duration: 0.6, delay: reduce ? 0 : 0.15 }}
-          style={{ originY: 1 }}
-          className="relative w-full max-w-[380px]"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, x: -40, y: 30, scale: 0.9 }}
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.2, duration: 0.6, delay: reduce ? 0 : 0.18 }}
+          style={{ originX: 0, originY: 1 }}
+          className="relative w-[min(calc(var(--u)*44),100%)]"
         >
-          <div className="border-[6px] border-ink bg-white px-7 pb-10 pt-12 text-center sm:px-10">
-            <h2 className="font-pixel text-[22px] uppercase leading-snug text-red sm:text-[24px]">Bon Nadal! Gaudeix del teu regal</h2>
-            {g.message && <p className="mt-4 whitespace-pre-wrap font-pixel text-[17px] leading-snug">{g.message}</p>}
-            {g.image && <img src={g.image} alt="La sorpresa" referrerPolicy="no-referrer" className="mx-auto mt-5 max-h-[38dvh] border-[3px] border-ink object-contain" />}
-            <div className="mt-7 flex flex-col items-center gap-3">
+          <div className="flex min-h-[calc(var(--u)*56)] flex-col items-center justify-center border-[length:var(--u)] border-ink bg-white px-[calc(var(--u)*4)] pb-[calc(var(--u)*7)] pt-[calc(var(--u)*7)] text-center">
+            <h2 className="font-pixel text-[calc(var(--u)*3)] uppercase leading-[1.25] text-red">Bon Nadal! Gaudeix del teu regal</h2>
+            {g.message && <p className="mt-[calc(var(--u)*2.5)] whitespace-pre-wrap font-pixel text-[calc(var(--u)*2.4)] leading-[1.3]">{g.message}</p>}
+            {g.image && <img src={g.image} alt="La sorpresa" referrerPolicy="no-referrer" className="mt-[calc(var(--u)*3)] max-h-[36dvh] border-[length:calc(var(--u)*0.6)] border-ink object-contain" />}
+            <div className="mt-[calc(var(--u)*4)] flex w-full flex-col items-center gap-[calc(var(--u)*1.5)]">
               {g.code &&
                 (showCode ? (
-                  <div className="flex w-full flex-col items-center gap-2">
-                    <span className="w-full break-all border-[3px] border-dashed border-ink px-4 py-3 font-mono text-[20px] font-medium tracking-[0.06em]">{g.code}</span>
+                  <>
+                    <motion.span
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ type: 'spring', bounce: 0.3, duration: 0.35 }}
+                      className="w-full break-all border-[length:calc(var(--u)*0.6)] border-dashed border-ink px-3 py-[calc(var(--u)*1.5)] font-pixel text-[calc(var(--u)*3)] tracking-[0.06em]"
+                    >
+                      {g.code}
+                    </motion.span>
                     <button
                       type="button"
                       onClick={() => navigator.clipboard?.writeText(g.code!).then(() => (setCopied(true), window.setTimeout(() => setCopied(false), 1600)))}
-                      className="h-10 text-[13px] text-muted hover:text-ink"
+                      className="h-10 font-pixel text-[calc(var(--u)*2.2)] text-muted hover:text-ink"
                     >
                       {copied ? 'Copiat ✓' : 'Copia el codi'}
                     </button>
-                  </div>
+                  </>
                 ) : (
                   <PixelButton onClick={() => setShowCode(true)}>Mostra el codi</PixelButton>
                 ))}
-              {g.url && (g.code ? (
-                <a href={g.url} target="_blank" rel="noopener noreferrer" className="h-10 text-[14px] text-ink underline underline-offset-4 hover:text-red">
-                  Obre el regal ↗
-                </a>
-              ) : (
-                <PixelButton href={g.url}>Obre el regal ↗</PixelButton>
-              ))}
-              {g.url && <span className="max-w-full truncate font-mono text-[11px] text-muted">{new URL(g.url).hostname}</span>}
+              {g.url &&
+                (g.code ? (
+                  <a href={g.url} target="_blank" rel="noopener noreferrer" className="h-10 font-pixel text-[calc(var(--u)*2.3)] uppercase text-ink underline underline-offset-4 hover:text-red">
+                    Obre el regal ↗
+                  </a>
+                ) : (
+                  <PixelButton href={g.url}>Obre el regal ↗</PixelButton>
+                ))}
             </div>
           </div>
-          {/* La part de baix enrotllada del paper */}
-          <div className="relative -mt-[6px] ml-[-14px] mr-[-6px] h-7 border-[6px] border-ink bg-white">
-            <span className="absolute -right-[6px] -top-[6px] h-7 w-7 border-[6px] border-ink bg-ink" />
+          {/* Rotllo de baix: sobresurt per l'esquerra, cantonades esglaonades i el plec negre a la dreta */}
+          <div className="relative -mt-[var(--u)] ml-[calc(var(--u)*-3)] h-[calc(var(--u)*7)] bg-ink" style={{ clipPath: notch('var(--u)') }}>
+            <div className="absolute inset-[var(--u)] right-[calc(var(--u)*5)] bg-white" style={{ clipPath: notch('var(--u)') }} />
+            <div className="absolute bottom-[var(--u)] right-[var(--u)] top-[var(--u)] w-[calc(var(--u)*3)] bg-white" />
+            <div className="absolute bottom-[calc(var(--u)*1)] right-[calc(var(--u)*1)] h-[calc(var(--u)*3)] w-[calc(var(--u)*3)] bg-ink" style={{ clipPath: 'polygon(0 0,100% 0,100% 100%,33% 100%,33% 66%,0 66%)' }} />
           </div>
         </motion.article>
       </div>
@@ -136,7 +161,7 @@ export default function Receive() {
     const last = n >= HITS;
     navigator.vibrate?.(last ? [40, 50, 40, 50, 160] : 15);
     const kinds: Drop['kind'][] = ['estrella', 'caramel', 'caca', 'regalet'];
-    const d: Drop = last ? { id: Date.now(), kind: 'regal', to: 38 } : { id: Date.now(), kind: kinds[Math.floor(Math.random() * kinds.length)], to: 48 + Math.random() * 12 };
+    const d: Drop = last ? { id: Date.now(), kind: 'regal', to: 52 } : { id: Date.now(), kind: kinds[Math.floor(Math.random() * kinds.length)], to: 48 + Math.random() * 12 };
     setDrops((ds) => [...ds, d]);
     if (!last) window.setTimeout(() => setDrops((ds) => ds.filter((x) => x.id !== d.id)), 1500);
   };

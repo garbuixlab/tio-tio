@@ -5,14 +5,15 @@ import { PALETTE, type Sprite } from './sprites';
  * Pinta un sprite dins un <svg> (coordenades en píxels de l'escena).
  * `color`: per als sprites 1-bit («#»); si no, cada caràcter és un color de PALETTE.
  */
-export const Pix = memo(function Pix({ sprite, x = 0, y = 0, color }: { sprite: Sprite; x?: number; y?: number; color?: string }) {
+/** `fill`: color del farcit «w» (per defecte blanc; a la nit, negre). */
+export const Pix = memo(function Pix({ sprite, x = 0, y = 0, color, fill }: { sprite: Sprite; x?: number; y?: number; color?: string; fill?: string }) {
   return (
     <>
       {sprite.flatMap((row, j) =>
         [...row].map((c, i) => {
           if (c === '.') return null;
-          const fill = c === '#' ? color : PALETTE[c];
-          return fill ? <rect key={`${i},${j}`} x={x + i} y={y + j} width="1.02" height="1.02" fill={fill} /> : null;
+          const f = c === '#' ? color : c === 'w' && fill ? fill : PALETTE[c];
+          return f ? <rect key={`${i},${j}`} x={x + i} y={y + j} width="1.02" height="1.02" fill={f} /> : null;
         }),
       )}
     </>

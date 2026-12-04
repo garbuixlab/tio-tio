@@ -18,6 +18,7 @@ type Action =
   | { type: 'look'; patch: Partial<TioLook> }
   | { type: 'resetLook' }
   | { type: 'feed'; food: Food }
+  | { type: 'unfeed' }
   | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'image' | 'code' | 'message'>> };
 
 function reducer(s: EditorState, a: Action): EditorState {
@@ -28,6 +29,8 @@ function reducer(s: EditorState, a: Action): EditorState {
       return { ...s, ...DEFAULT_LOOK };
     case 'feed':
       return s.ate.length >= BELLY ? s : { ...s, ate: [...s.ate, a.food] };
+    case 'unfeed':
+      return { ...s, ate: s.ate.slice(0, -1) };
     case 'gift':
       return { ...s, ...a.patch, message: (a.patch.message ?? s.message).slice(0, MESSAGE_MAX) };
   }

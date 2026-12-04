@@ -9,7 +9,7 @@ export type Sprite = readonly string[];
 
 export const PALETTE: Record<string, string> = {
   k: '#1E1E1A', // tinta
-  w: '#FFFDF5', // paper clar
+  w: '#FFFFFF', // farcit blanc
   o: '#E07A2E', // mandarina
   O: '#B5561C',
   g: '#5B7A4E', // verd
@@ -542,134 +542,349 @@ export const NEULES: Sprite = [
   '............',
 ];
 
-/** Premi petit: estrella. */
-export const ESTRELLA: Sprite = [
-  '....Y....',
-  '....Y....',
-  '...YyY...',
-  'YYYYyYYYY',
-  '.YyyyyyY.',
-  '..YyyyY..',
-  '..YyYyY..',
-  '.YYY.YYY.',
-  '.Y.....Y.',
-];
 
-/** Premi petit: caramel. */
-export const CARAMEL: Sprite = [
-  '...........',
-  'k...kkk...k',
-  'kkkkrwrkkkk',
-  'kwwkrrrkwwk',
-  'kkkkrrrkkkk',
-  'k...kkk...k',
-  '...........',
-];
+/* ---- Decorats i elements (línies d’1 unitat, com el tió; «w» = farcit) ---- */
 
-/** Premi petit: regalet. */
-export const REGALET: Sprite = [
-  '.........',
-  '...y.y...',
-  '..y.y.y..',
-  'kkkkykkkk',
-  'kkkkykkkk',
-  'krrryrrrk',
-  'krrryrrrk',
-  'krrryrrrk',
-  'kkkkykkkk',
-];
-
-/** Premi petit: caca. */
-export const CACA: Sprite = [
-  '....k....',
-  '...kbk...',
-  '..kbbkk..',
-  '..kbbbbk.',
-  '.kkkkkkk.',
-  '.kbbbbbk.',
-  'kbbkbbbbk',
-  'kkkkkkkkk',
-];
-
-/** Regal gran (la sorpresa). */
-export const REGAL: Sprite = [
-  '......kkk...kkk......',
-  '.....kyyyk.kyyyk.....',
-  '....kyyyyYYYyyyyk....',
-  '....kyyyyYYYyyyyk....',
-  'kkkkkkyyyYYYyyykkkkkk',
-  'kRRRRRkkkkykkkkRRRRRk',
-  'kRRRRRRRRkykRRRRRRRRk',
-  'kRRRRRRRRkykRRRRRRRRk',
-  'kkkkkkkkkkykkkkkkkkkk',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.krrrrrrrkykrrrrrrrk.',
-  '.kkkkkkkkkkkkkkkkkkk.',
-];
-
-/** Finestra amb neu (racó «Casa»). */
+/** Casa: finestra amb neu. */
 export const FINESTRA: Sprite = [
-  'kkkkkkkkkkkkkkkkk',
-  'kkkkkkkkkkkkkkkkk',
-  'kkcccccckcccccckk',
-  'kkcccccckccwccckk',
-  'kkccwccckcccccckk',
-  'kkcccccckcccccckk',
-  'kkcccccckcccccckk',
-  'kkkkkkkkkkkkkkkkk',
-  'kkcccccckcccccckk',
-  'kkcwcccckcccccckk',
-  'kkccccwckcccwcckk',
-  'kkcccccckcccccckk',
-  'kkcccccckcccccckk',
-  'kkkkkkkkkkkkkkkkk',
-  'kkkkkkkkkkkkkkkkk',
+  '################',
+  '#wwwwww##wwwwww#',
+  '#w#wwww##wwwwww#',
+  '#wwwwww##www#ww#',
+  '#wwwwww##wwwwww#',
+  '#wwwwww##wwwwww#',
+  '################',
+  '#wwwwww##wwwwww#',
+  '#ww#www##wwwwww#',
+  '#wwwwww##ww#www#',
+  '#w###ww##ww###w#',
+  '################',
+  '################',
 ];
 
-/** Avet (racó «Bosc»). */
-export const AVET: Sprite = [
-  '......G......',
-  '......G......',
-  '......G......',
-  '.....GGG.....',
-  '.....GgG.....',
-  '.....GgG.....',
-  '....GgGgG....',
-  '....GGgGG....',
-  '...GGgggGG...',
-  '...GggGggG...',
-  '..GgGGgGGgG..',
-  '.GGGgggggGGG.',
-  '..GgggggggG..',
-  'GGgggggggggGG',
-  'GGGGGGGGGGGGG',
-  '.....bbb.....',
-  '.....bbb.....',
+/** Casa: quadre amb un avet. */
+export const QUADRE: Sprite = [
+  '##########',
+  '#wwwwwwww#',
+  '#wwww#www#',
+  '#www###ww#',
+  '#ww#####w#',
+  '#wwww#www#',
+  '#wwwwwwww#',
+  '##########',
 ];
 
-/** Pal (també és el cursor). */
+/** Casa: rellotge de paret. */
+export const RELLOTGE: Sprite = [
+  '.#####.',
+  '#wwwww#',
+  '#ww#ww#',
+  '#ww##w#',
+  '#wwwww#',
+  '#wwwww#',
+  '.#####.',
+];
+
+/** Casa: avet de Nadal en un test. */
+export const AVET_TEST: Sprite = [
+  '.....#.....',
+  '....#w#....',
+  '...#www#...',
+  '..##www##..',
+  '...#www#...',
+  '..#wwwww#..',
+  '.##ww#ww##.',
+  '..#wwwww#..',
+  '.#wwwwwww#.',
+  '##w#www#w##',
+  '###########',
+  '....#w#....',
+  '..#######..',
+  '..#wwwww#..',
+  '...#####...',
+];
+
+/** Bosc: avet gran. */
+export const PI_GRAN: Sprite = [
+  '.......#.......',
+  '......#w#......',
+  '.....#www#.....',
+  '....#wwwww#....',
+  '...###www###...',
+  '.....#www#.....',
+  '....#wwwww#....',
+  '...#wwwwwww#...',
+  '..###wwwww###..',
+  '....#wwwww#....',
+  '...#wwwwwww#...',
+  '..#wwwwwwwww#..',
+  '.###wwwwwww###.',
+  '...#wwwwwww#...',
+  '..#wwwwwwwww#..',
+  '.#wwwwwwwwwww#.',
+  '###############',
+  '......#w#......',
+  '......###......',
+];
+
+/** Bosc: avet mitjà. */
+export const PI_MITJA: Sprite = [
+  '.....#.....',
+  '....#w#....',
+  '...#www#...',
+  '..#wwwww#..',
+  '.###www###.',
+  '...#www#...',
+  '..#wwwww#..',
+  '.#wwwwwww#.',
+  '###wwwww###',
+  '..#wwwww#..',
+  '.#wwwwwww#.',
+  '#wwwwwwwww#',
+  '###########',
+  '....#w#....',
+  '....###....',
+];
+
+/** Bosc: avet petit. */
+export const PI_PETIT: Sprite = [
+  '...#...',
+  '..#w#..',
+  '.#www#.',
+  '###w###',
+  '.#www#.',
+  '#wwwww#',
+  '#######',
+  '..#w#..',
+  '..###..',
+];
+
+/** Bosc: bolet. */
+export const BOLET: Sprite = [
+  '..###..',
+  '.#www#.',
+  '#w#w#w#',
+  '#######',
+  '..#w#..',
+  '..###..',
+];
+
+/** Bosc: roca. */
+export const ROCA: Sprite = [
+  '...###...',
+  '.##www##.',
+  '#www#www#',
+  '#########',
+];
+
+/** Bosc: ocell. */
+export const OCELL: Sprite = [
+  '.#.#.',
+  '#...#',
+];
+
+/** Neu: ninot de neu. */
+export const NINOT: Sprite = [
+  '...#####...',
+  '...#www#...',
+  '..#######..',
+  '...#www#...',
+  '..#w#w#w#..',
+  '..#ww##w#..',
+  '...#####...',
+  '#.#wwwww#.#',
+  '.#wwwwwww#.',
+  '#wwww#wwww#',
+  '#wwwwwwwww#',
+  '#wwww#wwww#',
+  '#wwwwwwwww#',
+  '.#wwwwwww#.',
+  '..#######..',
+];
+
+/** Neu: trineu. */
+export const TRINEU: Sprite = [
+  '.##########..',
+  '.#wwwwwwww#..',
+  '.##########..',
+  '..#......#...',
+  '############.',
+  '...........#.',
+];
+
+/** Neu: munt de neu. */
+export const MUNT: Sprite = [
+  '...########...',
+  '.##wwwwwwww##.',
+  '#wwwwwwwwwwww#',
+];
+
+/** Neu: floc (cau). */
+export const FLOC: Sprite = [
+  '.#.',
+  '###',
+  '.#.',
+];
+
+/** Nit: lluna. */
+export const LLUNA: Sprite = [
+  '..###..',
+  '.##....',
+  '##.....',
+  '##.....',
+  '##.....',
+  '.##....',
+  '..###..',
+];
+
+/** Nit: casa amb llum. */
+export const CASETA: Sprite = [
+  '......#......',
+  '.....#w#.....',
+  '....#www#....',
+  '...#wwwww#...',
+  '..#wwwwwww#..',
+  '.###########.',
+  '..#wwwwwww#..',
+  '..#w##ww#w#..',
+  '..#w##ww#w#..',
+  '..#wwwww#w#..',
+  '..#########..',
+];
+
+/** Nit: casa petita. */
+export const CASETA_PETITA: Sprite = [
+  '....#....',
+  '...#w#...',
+  '..#www#..',
+  '.#######.',
+  '.#wwwww#.',
+  '.#w##ww#.',
+  '.#w##ww#.',
+  '.#######.',
+];
+
+/** Nit: estel fugaç. */
+export const ESTEL: Sprite = [
+  '.......##',
+  '....###..',
+  '###......',
+];
+
+/** Pal (cursor), fidel a l’esbós: punta = nus de dalt a l’esquerra, mànec a baix a la dreta. */
 export const PAL: Sprite = [
-  '................',
-  '............kk..',
-  '...........kbbk.',
-  '..........kbbbkk',
-  '.........kbbbk..',
-  '........kbbbk...',
-  '.......kbbbk....',
-  '......kbbbk.....',
-  '.....kbbbk......',
-  '....kbbbk.......',
-  '...kbbbk........',
-  '..kbbbk.........',
-  '.kbbbk..........',
-  'kbbbk...........',
-  'kbbk............',
-  '.kk.............',
+  '####.............',
+  '#ww#.............',
+  '#ww#.............',
+  '#ww#....###......',
+  '######..#w#......',
+  '..#ww#..#w#......',
+  '..#ww####w#......',
+  '..###wwwww#......',
+  '....#www###......',
+  '....#www#........',
+  '....###w#........',
+  '......#w###......',
+  '......#www#......',
+  '......#www#......',
+  '......###w#......',
+  '........#w###....',
+  '........#www#....',
+  '........#www#....',
+  '........###w#....',
+  '..........#w###..',
+  '..........#www#..',
+  '..........#www#..',
+  '..........###w#..',
+  '............#w###',
+  '............#www#',
+  '............#www#',
+  '............#####',
+];
+
+/** Capsa del regal oberta (esbós), 1 bit. */
+export const CAPSA: Sprite = [
+  '...........................',
+  '.....#####.................',
+  '.....#www#.................',
+  '.##..#www#.................',
+  '#ww#.#www#.................',
+  '#www##www#.................',
+  '#www######.................',
+  '.#ww##www#.................',
+  '..##w#www#.################',
+  '....##www#.#ww#wwww#www#ww#',
+  '..##w#www#.#ww#wwww#www#ww#',
+  '.#ww##www#.#ww#wwww#www#ww#',
+  '#www######.#ww#wwww#www#ww#',
+  '#www##www#.#ww#wwww#www#ww#',
+  '#ww#.#www#.#ww#wwww#www#ww#',
+  '.##..#www#.#ww#wwww#www#ww#',
+  '.....#www#.#ww#wwww#www#ww#',
+  '.....#www#.#ww#wwww#www#ww#',
+  '.....#####.################',
+];
+
+/** Caca amb forma d’emoji (1 bit, amb ulls i somriure). */
+export const CACA: Sprite = [
+  '......##.....',
+  '.....#ww#....',
+  '....######...',
+  '...#wwwwww#..',
+  '..#ww#ww#ww#.',
+  '..##########.',
+  '.#wwwwwwwwww#',
+  '#ww#wwwww#ww#',
+  '#www#####www#',
+  '#############',
+];
+
+/** Premi petit: estrella (1 bit). */
+export const ESTRELLA: Sprite = [
+  '....#....',
+  '...#w#...',
+  '###www###',
+  '.#wwwww#.',
+  '..#www#..',
+  '.#ww#ww#.',
+  '.##...##.',
+];
+
+/** Premi petit: caramel (1 bit). */
+export const CARAMEL: Sprite = [
+  '##..###..##',
+  '#w##www##w#',
+  '#ww#w#w#ww#',
+  '#w##www##w#',
+  '##..###..##',
+];
+
+/** Premi petit: regalet (1 bit). */
+export const REGALET: Sprite = [
+  '..#...#..',
+  '.#w#.#w#.',
+  '..#####..',
+  '#########',
+  '#www#www#',
+  '#########',
+  '#www#www#',
+  '#www#www#',
+  '#########',
+];
+
+/** El regal (tancat, 1 bit): es pot tocar per obrir-lo. */
+export const REGAL: Sprite = [
+  '.....##...##.....',
+  '....#ww#.#ww#....',
+  '.....##w#w##.....',
+  '#################',
+  '#wwwwwww#wwwwwww#',
+  '#################',
+  '.#wwwwww#wwwwww#.',
+  '.#wwwwww#wwwwww#.',
+  '.#wwwwww#wwwwww#.',
+  '.#wwwwww#wwwwww#.',
+  '.#wwwwww#wwwwww#.',
+  '.#wwwwww#wwwwww#.',
+  '.###############.',
 ];

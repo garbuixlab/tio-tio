@@ -3,7 +3,7 @@
  * i el regal a la dreta. A l'escriptori tot a la vista (sense scroll de pàgina).
  */
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEditor } from '../lib/editor';
 import { linkFor, safeImage, safeUrl } from '../lib/link';
 import { shrinkImage } from '../lib/image';
@@ -22,46 +22,72 @@ const FOOD: Record<Food, { label: string; sprite: Sprite; says: string }> = {
   neules: { label: 'Neules', sprite: NEULES, says: 'Neules! Que cruixents!' },
 };
 
-/** Miniatura del fons (icona 1 bit). */
+/** Miniatura del fons en píxels (1 bit), com l'esbós: finestra, tres avets, neu i nit. */
+const PI_MINI = ['...#...', '..###..', '.#####.', '..###..', '.#####.', '#######', '...#...'];
+const FINESTRA_MINI = ['#########', '#...#...#', '#...#...#', '#########', '#...#...#', '#...#...#', '#########'];
+const DOTS: [number, number][] = [[9, 4], [19, 3], [29, 5], [14, 8], [24, 7], [33, 9], [11, 11], [27, 11]];
+
 function SceneThumb({ id }: { id: SceneId }) {
-  const ink = id === 'nit' ? '#fff' : '#111';
+  const night = id === 'nit';
+  const ink = night ? '#FFFFFF' : '#111111';
+  const px = (rows: string[], ox: number, oy: number) =>
+    rows.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? <rect key={`${ox}-${x}-${y}`} x={ox + x} y={oy + y} width="1.02" height="1.02" fill={ink} /> : null)));
   return (
-    <svg viewBox="0 0 40 18" className={`block h-11 w-full ${id === 'nit' ? 'bg-ink' : 'bg-soft'}`} shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-11 w-full ${night ? 'bg-ink' : 'bg-soft'}`} aria-hidden>
       {id === 'casa' && (
-        <g fill="none" stroke={ink} strokeWidth="1">
-          <rect x="16" y="3" width="8" height="8" />
-          <path d="M20 3v8M16 7h8M13 14h14" />
-        </g>
+        <>
+          {px(FINESTRA_MINI, 15.5, 3)}
+          <rect x="13" y="12" width="14" height="1" fill={ink} />
+        </>
       )}
-      {id === 'bosc' &&
-        [12, 18, 24].map((x) => <path key={x} d={`M${x} 4l3 4h-1.5l2 3h-7l2-3H9z`} transform={`translate(${x - 12 + 1.5} 0)`} fill={ink} />)}
-      {(id === 'neu' || id === 'nit') &&
-        [
-          [6, 4],
-          [13, 9],
-          [20, 3],
-          [27, 8],
-          [34, 5],
-          [10, 12],
-          [30, 12],
-        ].map(([x, y]) => <rect key={`${x}${y}`} x={x} y={y} width="1.2" height="1.2" fill={ink} />)}
-      {(id === 'neu' || id === 'nit') && <rect x="0" y="15" width="40" height="1.2" fill={ink} />}
+      {id === 'bosc' && [10, 16.5, 23].map((x) => <g key={x}>{px(PI_MINI, x, 5)}</g>)}
+      {(id === 'neu' || night) && (
+        <>
+          {DOTS.map(([x, y]) => (
+            <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" fill={ink} />
+          ))}
+          <rect x="3" y="14" width="34" height="1" fill={ink} />
+        </>
+      )}
     </svg>
   );
 }
 
-/** Mostra de manta. */
+/** Mostra de l'estampat (blanc i negre). */
+const SWATCH: Record<string, string> = {
+  diagonals: 'repeating-linear-gradient(135deg, #111 0 4px, #fff 4px 10px)',
+  rectes: 'repeating-linear-gradient(180deg, #111 0 3px, #fff 3px 8px)',
+  punts: 'radial-gradient(circle, #111 1.6px, transparent 2px) 0 0 / 8px 8px, radial-gradient(circle, #111 1.6px, transparent 2px) 4px 4px / 8px 8px, #fff',
+  quadres: 'repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 8px), repeating-linear-gradient(180deg, #111 0 2px, #fff 2px 8px)',
+};
 function MantaSwatch({ i }: { i: number }) {
-  const m = MANTES[i];
+  return <span className="block h-9 w-full" style={{ background: SWATCH[MANTES[i].id] }} />;
+}
+
+/** Aliment que vola de la targeta a la boca del tió (apple-design §7–8: surt d'on l'has tocat, l'arc indica on va). */
+interface Flight {
+  id: number;
+  food: Food;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
+function FoodFlight({ f, onArrive }: { f: Flight; onArrive: () => void }) {
+  const sp = FOOD[f.food].sprite;
+  const top = Math.min(f.from.y, f.to.y) - 90;
   return (
-    <span
-      className="block h-9 w-full"
-      style={{
-        background: m.lattice
-          ? `repeating-linear-gradient(90deg, ${m.stripe} 0 3px, transparent 3px 14px), repeating-linear-gradient(180deg, ${m.stripe} 0 3px, #fff 3px 9px)`
-          : `repeating-linear-gradient(180deg, ${m.stripe} 0 4px, #fff 4px 9px)`,
-      }}
-    />
+    <motion.svg
+      viewBox="0 0 14 14"
+      shapeRendering="crispEdges"
+      className="pointer-events-none fixed left-0 top-0 z-40 h-10 w-10"
+      initial={{ x: f.from.x - 20, y: f.from.y - 20, scale: 1, opacity: 1 }}
+      animate={{ x: [f.from.x - 20, (f.from.x + f.to.x) / 2 - 20, f.to.x - 20], y: [f.from.y - 20, top, f.to.y - 20], scale: [1, 1.15, 0.45], opacity: [1, 1, 0.9] }}
+      transition={{ duration: 0.6, ease: [0.3, 0, 0.2, 1], times: [0, 0.45, 1] }}
+      onAnimationComplete={onArrive}
+      aria-hidden
+    >
+      <Pix sprite={sp} x={(14 - sp[0].length) / 2} y={(14 - sp.length) / 2} />
+    </motion.svg>
   );
 }
 
@@ -81,7 +107,8 @@ export default function Editor() {
   const [hitKey, setHitKey] = useState(0);
   const [drops, setDrops] = useState<Drop[]>([]);
   const [chewing, setChewing] = useState(false);
-  const [picked, setPicked] = useState<Food>('mandarina');
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const mouthRef = useRef<HTMLSpanElement>(null);
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState('');
   const [dragOver, setDragOver] = useState(false);
@@ -110,14 +137,26 @@ export default function Editor() {
     return () => window.clearTimeout(t);
   }, [savedAt]);
 
-  const feed = (f: Food) => {
-    setPicked(f);
+  const count = (f: Food) => s.ate.filter((x) => x === f).length;
+
+  // Donar menjar: l'estat canvia a l'instant (la panxa s'omple) i l'aliment vola fins a la boca; el tió mastega en arribar.
+  const feed = (f: Food, from: DOMRect) => {
     if (full) return setSays('Ja estic ple! A punt per cagar.');
     dispatch({ type: 'feed', food: f });
     setSays(s.ate.length + 1 >= BELLY ? 'Panxa plena! A punt per cagar.' : FOOD[f].says);
+    navigator.vibrate?.(10);
+    const m = mouthRef.current?.getBoundingClientRect();
+    if (reduce || !m) return chew();
+    setFlights((fl) => [...fl, { id: Date.now(), food: f, from: { x: from.left + from.width / 2, y: from.top + from.height / 2 }, to: { x: m.left, y: m.top } }]);
+  };
+  const chew = () => {
     setChewing(true);
     window.setTimeout(() => setChewing(false), 900);
-    navigator.vibrate?.(10);
+  };
+  const undo = () => {
+    if (!s.ate.length) return;
+    dispatch({ type: 'unfeed' });
+    setSays('D’acord, això no.');
   };
 
   // A l'editor, picar és una prova: surten premis petits, mai el regal.
@@ -126,7 +165,7 @@ export default function Editor() {
     navigator.vibrate?.(15);
     if (!full) return setSays('Ei! Primer dona’m menjar!');
     setSays('Ui! El regal el guardo per a qui tu vulguis.');
-    const kinds: Drop['kind'][] = ['estrella', 'caramel', 'regalet'];
+    const kinds: Drop['kind'][] = ['estrella', 'caramel', 'regalet', 'caca'];
     const d: Drop = { id: Date.now(), kind: kinds[Math.floor(Math.random() * kinds.length)], to: 50 + Math.random() * 10 };
     setDrops((ds) => [...ds, d]);
     window.setTimeout(() => setDrops((ds) => ds.filter((x) => x.id !== d.id)), 1600);
@@ -169,36 +208,74 @@ export default function Editor() {
         {/* Centre: tió + menjar */}
         <section className="order-1 flex flex-col lg:col-start-2 lg:row-start-1 lg:min-h-0" aria-label="El teu tió">
           <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
-            <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} drops={drops} onHit={hit} label={says} />
+            <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} drops={drops} onHit={hit} label={says} mouthRef={mouthRef} />
           </div>
-          <div className="flex items-center justify-between gap-3 pt-3">
-            <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
-              {says}
-            </motion.p>
-            <span className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-              Panxa
-              <span className="flex gap-1" aria-label={`${s.ate.length} de ${BELLY}`}>
-                {Array.from({ length: BELLY }, (_, i) => (
-                  <span key={i} className={`h-2 w-2 ${i < s.ate.length ? 'bg-ink' : 'border border-ink/40'}`} />
-                ))}
-              </span>
-            </span>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 short:mt-3">
-            {FOODS.map((f) => {
-              const on = picked === f && !full;
-              return (
-                <button key={f} type="button" onClick={() => feed(f)} disabled={full} className="group flex min-h-[56px] items-center gap-3 text-left transition-transform duration-100 active:scale-[0.97] disabled:opacity-40">
-                  <svg viewBox="0 0 14 14" className="h-12 w-12 shrink-0 short:h-10 short:w-10" shapeRendering="crispEdges" aria-hidden>
-                    <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
-                  </svg>
-                  <span className="min-w-0">
-                    <span className="block text-[15px] font-medium leading-tight xl:text-[19px]">{FOOD[f].label}</span>
-                    <span className={`mt-1 block text-[13px] ${on ? 'text-red' : 'text-muted group-hover:text-ink'}`}>{on ? 'Donar-li +' : 'Tria +'}</span>
+          <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="pt-3 font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
+            {says}
+          </motion.p>
+
+          {/* Una mica de teca: targetes que responen en prémer, comptador per aliment i panxa que s'omple */}
+          <div className="mt-4 short:mt-2">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold">Una mica de teca</h2>
+              <div className="flex items-center gap-3">
+                {s.ate.length > 0 && (
+                  <button type="button" onClick={undo} className="h-8 rounded-full px-2.5 text-[12px] text-muted transition-colors hover:bg-soft hover:text-ink active:scale-[0.96]">
+                    ↶ Desfés
+                  </button>
+                )}
+                <span className="flex items-center gap-2" aria-label={`Panxa: ${s.ate.length} de ${BELLY}`}>
+                  <span className="flex gap-1">
+                    {Array.from({ length: BELLY }, (_, i) => (
+                      <span key={i} className="relative h-1.5 w-5 overflow-hidden rounded-full bg-ink/10">
+                        <motion.span
+                          className={`absolute inset-0 rounded-full ${full ? 'bg-pine' : 'bg-ink'}`}
+                          initial={false}
+                          animate={{ scaleX: i < s.ate.length ? 1 : 0 }}
+                          transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
+                          style={{ originX: 0 }}
+                        />
+                      </span>
+                    ))}
                   </span>
-                </button>
-              );
-            })}
+                  <span className={`w-[86px] text-right text-[12px] tabular-nums ${full ? 'font-medium text-pine' : 'text-muted'}`}>{full ? 'Panxa plena ✓' : `${s.ate.length} de ${BELLY}`}</span>
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {FOODS.map((f) => {
+                const n = count(f);
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    disabled={full}
+                    onClick={(e) => feed(f, e.currentTarget.querySelector('svg')!.getBoundingClientRect())}
+                    title={full ? 'Ja té la panxa plena' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
+                    className="relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-soft px-1 pb-2.5 pt-3 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-soft disabled:active:scale-100 short:min-h-[76px] short:pt-2"
+                  >
+                    <svg viewBox="0 0 14 14" className="h-10 w-10 short:h-8 short:w-8" shapeRendering="crispEdges" aria-hidden>
+                      <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
+                    </svg>
+                    <span className="text-center text-[12px] font-medium leading-tight sm:text-[13px]">{FOOD[f].label}</span>
+                    <AnimatePresence>
+                      {n > 0 && (
+                        <motion.span
+                          key={n}
+                          initial={reduce ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ type: 'spring', bounce: 0.4, duration: 0.35 }}
+                          className="absolute right-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-semibold tabular-nums text-white"
+                        >
+                          ×{n}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -213,9 +290,9 @@ export default function Editor() {
           <Label>Fons de l’escena</Label>
           <div className="mb-6 grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-x-2 lg:gap-y-3">
             {SCENES.map((sc) => (
-              <button key={sc} type="button" aria-pressed={s.scene === sc} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })} className={`text-left outline-offset-2 transition-transform duration-100 active:scale-[0.97] ${s.scene === sc ? 'outline outline-2 outline-ink' : ''}`}>
+              <button key={sc} type="button" aria-pressed={s.scene === sc} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })} className={`border-2 p-1 text-left transition-[transform,border-color] duration-100 active:scale-[0.97] ${s.scene === sc ? 'border-ink' : 'border-transparent hover:border-line'}`}>
                 <SceneThumb id={sc} />
-                <span className="mt-1.5 flex items-center justify-between text-[12px]">
+                <span className="mt-1.5 flex items-center justify-between px-0.5 text-[12px]">
                   {SCENE_LABEL[sc]}
                   {s.scene === sc && <span className="text-pine">✓</span>}
                 </span>
@@ -225,12 +302,12 @@ export default function Editor() {
           <Label>Manta del tió</Label>
           <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
             {MANTES.map((m, i) => (
-              <button key={m.id} type="button" aria-label={m.label} aria-pressed={s.manta === i} onClick={() => dispatch({ type: 'look', patch: { manta: i } })} className={`p-0.5 transition-transform duration-100 active:scale-[0.96] ${s.manta === i ? 'outline outline-2 outline-ink' : ''}`}>
+              <button key={m.id} type="button" aria-label={m.label} aria-pressed={s.manta === i} onClick={() => dispatch({ type: 'look', patch: { manta: i } })} className={`border-2 p-1 transition-[transform,border-color] duration-100 active:scale-[0.96] ${s.manta === i ? 'border-ink' : 'border-transparent hover:border-line'}`}>
                 <MantaSwatch i={i} />
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-muted">Ratlles de tota la vida</p>
+          <p className="mt-2 text-[12px] text-muted">Estampats de tota la vida</p>
         </aside>
 
         {/* 02 / La sorpresa */}
@@ -315,6 +392,16 @@ export default function Editor() {
         </aside>
       </main>
 
+      {flights.map((f) => (
+        <FoodFlight
+          key={f.id}
+          f={f}
+          onArrive={() => {
+            setFlights((fl) => fl.filter((x) => x.id !== f.id));
+            chew();
+          }}
+        />
+      ))}
       <HowTo open={help} onClose={() => setHelp(false)} />
       <Sheet open={share} onClose={() => setShare(false)} title="Comparteix el tió">
         <p className="mb-3 text-[14px] leading-snug text-muted">Envia aquest enllaç a qui vulguis: el regal no es veu fins que el tió el caga.</p>

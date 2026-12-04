@@ -4,17 +4,34 @@
  * El pal és el cursor: segueix el punter, apunta sempre cap al tió i, en clicar, pica (gir ràpid + spring de tornada).
  * Quan cau el regal (receptor), es pot tocar: «Toca el regal!» a sobre (apple-design: indica què fer).
  */
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { MANTES, type TioLook } from '../lib/model';
+import { MANTES, type MantaId, type TioLook } from '../lib/model';
 import { Pix } from './Pix';
 import {
+  AVET_TEST,
+  BOLET,
   CACA,
   CARAMEL,
+  CASETA,
+  CASETA_PETITA,
+  ESTEL,
   ESTRELLA,
+  FINESTRA,
+  FLOC,
+  LLUNA,
+  MUNT,
+  NINOT,
+  OCELL,
   PAL,
+  PI_GRAN,
+  PI_MITJA,
+  PI_PETIT,
+  QUADRE,
   REGAL,
   REGALET,
+  RELLOTGE,
+  ROCA,
   TIO_BLINK,
   TIO_CHEW,
   TIO_FILL,
@@ -48,59 +65,140 @@ export interface Drop {
 const DROP: Record<Drop['kind'], Sprite> = { estrella: ESTRELLA, caramel: CARAMEL, regalet: REGALET, caca: CACA, regal: REGAL };
 export const isDark = (scene: TioLook['scene']) => scene === 'nit';
 
-/** Pi en silueta (1 bit). */
-const PI: Sprite = ['...#...', '..###..', '.#####.', '...#...', '..###..', '.#####.', '#######', '...#...', '...#...'];
-
-/** Fons del racó, en negre sobre blanc (Nit: a l'inrevés). `w` = amplada total; `ox` = inici del contingut. */
+/**
+ * Decorats (línies d'1 unitat com el tió). Els elements es col·loquen als costats del tió,
+ * relatius al contingut central (`ox`), i se n'afegeixen més com més ampla és l'escena.
+ * Neu: flocs que cauen a poc a poc · Nit: estrelles que fan pampallugues i un estel fugaç.
+ * Moviment reduït: tot quiet.
+ */
 function Backdrop({ scene, w, ox }: { scene: TioLook['scene']; w: number; ox: number }) {
-  const dots = (n: number, seed: number, fill: string, y1: number) =>
-    Array.from({ length: n }, (_, i) => (
-      <rect key={`${seed}-${i}`} x={(i * 37 + seed * 11) % Math.max(1, Math.floor(w))} y={2 + ((i * 23 + seed * 7) % y1)} width="0.8" height="0.8" fill={fill} />
-    ));
-  const n = Math.round(w / 3.5);
+  const reduce = useReducedMotion();
+  const night = scene === 'nit';
+  const line = night ? '#FFFFFF' : INK;
+  const fill = night ? INK : '#FFFFFF';
+  const P = ({ s, x, y }: { s: Sprite; x: number; y: number }) => <Pix sprite={s} x={Math.round(x)} y={Math.round(y)} color={line} fill={fill} />;
+  const room = (x: number, width: number) => x >= -width * 0.5 && x + width * 0.5 <= w; // només si hi cap (almenys la meitat)
+  const seeded = (n: number, seed: number, y0: number, y1: number) =>
+    Array.from({ length: n }, (_, i) => ({ x: (i * 37 + seed * 11) % Math.max(1, Math.floor(w)), y: y0 + ((i * 23 + seed * 7) % Math.max(1, y1 - y0)), i }));
   return (
     <g>
-      <rect width={w} height={SCENE_H} fill={scene === 'nit' ? INK : '#FFFFFF'} />
+      <rect width={w} height={SCENE_H} fill={night ? INK : '#FFFFFF'} />
+
+      {/* La dreta queda lliure a tots els fons: és on caga el tió. Decorats a l'esquerra i a dalt; més a l'esquerra si l'escena és ampla. */}
       {scene === 'casa' && (
-        <g fill="none" stroke={INK} strokeWidth="0.9" transform={`translate(${Math.max(1, ox - 2)} 0)`}>
-          <rect x={0} y={8} width={10} height={9} />
-          <path d="M5 8v9M0 12.5h10" />
-        </g>
+        <>
+          <P s={FINESTRA} x={ox} y={1} />
+          <P s={QUADRE} x={ox + 24} y={1} />
+          <P s={RELLOTGE} x={ox + 37} y={2} />
+          <P s={AVET_TEST} x={ox + 1} y={FLOOR - AVET_TEST.length} />
+          {room(ox - 14, 10) && <P s={QUADRE} x={ox - 14} y={6} />}
+          {room(ox - 14, 11) && <P s={AVET_TEST} x={ox - 14} y={FLOOR - AVET_TEST.length} />}
+        </>
       )}
-      {scene === 'bosc' &&
-        [ox - 10, ox - 2, ox + 58, ox + 66].map((x, i) => (
-          <g key={i} transform={`translate(${x} ${FLOOR - 9 - (i % 2)})`}>
-            <Pix sprite={PI} color={INK} />
-          </g>
-        ))}
-      {scene === 'neu' && dots(n, 1, '#B9B9B9', FLOOR - 4)}
-      {scene === 'nit' && dots(n, 3, '#FFFFFF', FLOOR - 8)}
-      <rect x={0} y={FLOOR} width={w} height="1.2" fill={scene === 'nit' ? '#FFFFFF' : INK} />
+
+      {scene === 'bosc' && (
+        <>
+          <P s={PI_GRAN} x={ox} y={FLOOR - PI_GRAN.length} />
+          {room(ox - 8, 7) && <P s={BOLET} x={ox - 8} y={FLOOR - BOLET.length} />}
+          <P s={OCELL} x={ox + 26} y={2} />
+          <P s={OCELL} x={ox + 33} y={4} />
+          {room(ox - 20, 11) && <P s={PI_MITJA} x={ox - 20} y={FLOOR - PI_MITJA.length} />}
+          {room(ox - 28, 7) && <P s={PI_PETIT} x={ox - 28} y={FLOOR - PI_PETIT.length} />}
+          {room(ox - 38, 9) && <P s={ROCA} x={ox - 38} y={FLOOR - ROCA.length} />}
+        </>
+      )}
+
+      {scene === 'neu' && (
+        <>
+          {seeded(Math.round(w / 6), 1, 0, FLOOR - 3).map((f) =>
+            reduce ? (
+              <P key={f.i} s={FLOC} x={f.x} y={f.y} />
+            ) : (
+              <motion.g key={f.i} initial={{ y: f.y - FLOOR }} animate={{ y: [f.y - FLOOR, f.y] }} transition={{ duration: 9 + (f.i % 5), repeat: Infinity, ease: 'linear', delay: -(f.i % 7) }}>
+                <P s={FLOC} x={f.x} y={0} />
+              </motion.g>
+            ),
+          )}
+          <P s={NINOT} x={ox + 1} y={FLOOR - NINOT.length} />
+          {room(ox - 16, 14) && <P s={MUNT} x={ox - 16} y={FLOOR - MUNT.length} />}
+          {room(ox - 30, 11) && <P s={NINOT} x={ox - 28} y={FLOOR - NINOT.length} />}
+        </>
+      )}
+
+      {scene === 'nit' && (
+        <>
+          {seeded(Math.round(w / 5), 3, 1, FLOOR - 14).map((st) => (
+            <motion.rect
+              key={st.i}
+              x={st.x}
+              y={st.y}
+              width="1"
+              height="1"
+              fill="#FFFFFF"
+              animate={reduce || st.i % 3 ? undefined : { opacity: [1, 0.2, 1] }}
+              transition={{ duration: 1.6 + (st.i % 4) * 0.4, repeat: Infinity, delay: (st.i % 5) * 0.3 }}
+            />
+          ))}
+          <P s={LLUNA} x={ox + 38} y={1} />
+          {!reduce && (
+            <motion.g initial={{ x: -12, opacity: 0 }} animate={{ x: [-12, w + 12], opacity: [0, 1, 1, 0] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 7, ease: 'easeIn' }}>
+              <P s={ESTEL} x={0} y={5} />
+            </motion.g>
+          )}
+          <P s={CASETA} x={ox} y={FLOOR - CASETA.length} />
+          {room(ox - 11, 9) && <P s={CASETA_PETITA} x={ox - 11} y={FLOOR - CASETA_PETITA.length} />}
+          {room(ox - 26, 13) && <P s={CASETA} x={ox - 26} y={FLOOR - CASETA.length} />}
+        </>
+      )}
+
+      <rect x={0} y={FLOOR} width={w} height="1" fill={line} />
     </g>
   );
 }
+
+/**
+ * Estampats de la manta, generats dins la forma de la manta del dibuix (TIO_LOG), amb línies de 2 px
+ * com el contorn: diagonals (les originals), rectes, punts i quadres.
+ */
+const pattern = (test: (x: number, y: number) => boolean): Sprite => TIO_LOG.map((row, y) => [...row].map((c, x) => (c === '#' && test(x, y) ? '#' : '.')).join(''));
+const PATTERNS: Record<MantaId, Sprite> = {
+  diagonals: TIO_STRIPES,
+  rectes: pattern((_, y) => y % 6 < 2),
+  punts: pattern((x, y) => y % 6 < 2 && (x + (Math.floor(y / 6) % 2) * 3) % 6 < 2),
+  quadres: pattern((x, y) => x % 6 < 2 || y % 6 < 2),
+};
 
 function Tio({ look, mood, hit, blink }: { look: TioLook; mood: Mood; hit: boolean; blink: boolean }) {
   const m = MANTES[look.manta] ?? MANTES[0];
+  // Nit: en negatiu (contorn blanc, interior negre; la manta negra passa a blanca).
+  const night = look.scene === 'nit';
+  const line = night ? '#FFFFFF' : INK;
+  const body = night ? INK : '#FFFFFF';
   const outline = mood === 'sleep' ? TIO_SLEEP : hit ? TIO_HIT : mood === 'chew' ? TIO_CHEW : blink ? TIO_BLINK : TIO_IDLE;
-  // Quadrícula: ratlles + barres verticals de 2 px cada 6 dins la manta.
-  const lattice = m.lattice ? TIO_LOG.map((row) => [...row].map((c, x) => (c === '#' && x % 6 < 2 ? '#' : '.')).join('')) : null;
   return (
     <g transform={`translate(${TX} ${TY}) scale(${TIO_SCALE})`}>
-      <Pix sprite={TIO_FILL} color="#FFFFFF" />
-      <Pix sprite={TIO_STRIPES} color={m.stripe} />
-      {lattice && <Pix sprite={lattice} color={m.stripe} />}
-      <Pix sprite={outline} color={INK} />
+      <Pix sprite={TIO_FILL} color={body} />
+      <Pix sprite={PATTERNS[m.id]} color={line} />
+      <Pix sprite={outline} color={line} />
     </g>
   );
 }
 
-/** El pal com a cursor: la punta (13,2) és el punter; gira al voltant de l'empunyadura (1,14). */
-const PAL_TIP = { x: 13, y: 2 };
-const PAL_GRIP = { x: 1, y: 14 };
+/**
+ * El pal (esbós) com a cursor: el nus de dalt a l'esquerra és la punta (on és el punter);
+ * gira al voltant del mànec (a baix a la dreta). Mida 1:1 amb l'escena (mateix gruix de línia que el tió).
+ */
+const PAL_W = PAL[0].length;
+const PAL_H = PAL.length;
+const PAL_TIP = { x: 1.5, y: 1.5 };
+const PAL_GRIP = { x: PAL_W - 1.5, y: PAL_H - 1.5 };
 
-/** `flip`: sempre apunta cap al tió (a la dreta del tió, s'emmiralla). */
-function StickCursor({ x, y, px, strikeKey, visible, flip }: { x: number; y: number; px: number; strikeKey: number; visible: boolean; flip: boolean }) {
+/** `flip`: el nus sempre mira cap al tió (a l'esquerra del tió, s'emmiralla). */
+/** Mida del pal respecte de l'escena (una mica més petit que 1:1). */
+const PAL_SCALE = 0.8;
+
+function StickCursor({ x, y, px: scenePx, strikeKey, visible, flip, night }: { x: number; y: number; px: number; strikeKey: number; visible: boolean; flip: boolean; night: boolean }) {
+  const px = scenePx * PAL_SCALE;
   const reduce = useReducedMotion();
   const swing = useAnimationControls();
   const first = useRef(true);
@@ -110,30 +208,28 @@ function StickCursor({ x, y, px, strikeKey, visible, flip }: { x: number; y: num
       return;
     }
     if (reduce) return;
-    const d = flip ? -1 : 1;
+    // Pica: el nus baixa cap al tió (gir ràpid al voltant del mànec) i torna amb spring.
+    const d = flip ? 1 : -1;
     swing.stop();
-    swing.set({ rotate: -18 * d });
+    swing.set({ rotate: 0 });
     swing
-      .start({ rotate: 62 * d, transition: { duration: 0.07, ease: 'easeIn' } })
-      .then(() => swing.start({ rotate: -18 * d, transition: { type: 'spring', bounce: 0.45, duration: 0.45 } }));
+      .start({ rotate: 48 * d, transition: { duration: 0.07, ease: 'easeIn' } })
+      .then(() => swing.start({ rotate: 0, transition: { type: 'spring', bounce: 0.45, duration: 0.45 } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strikeKey, reduce, swing]);
-  useEffect(() => {
-    swing.start({ rotate: flip ? 18 : -18, transition: { type: 'spring', bounce: 0, duration: 0.25 } });
-  }, [flip, swing]);
-
-  const size = 16 * px;
-  const tipX = flip ? 16 - PAL_TIP.x : PAL_TIP.x;
-  const gripX = flip ? 16 - PAL_GRIP.x : PAL_GRIP.x;
+  const w = PAL_W * px;
+  const h = PAL_H * px;
+  const tipX = flip ? PAL_W - PAL_TIP.x : PAL_TIP.x;
+  const gripX = flip ? PAL_W - PAL_GRIP.x : PAL_GRIP.x;
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute left-0 top-0 z-20 transition-opacity duration-150"
       style={{ transform: `translate(${x - tipX * px}px, ${y - PAL_TIP.y * px}px)`, opacity: visible ? 1 : 0 }}
     >
-      <motion.div animate={swing} initial={{ rotate: -18 }} style={{ width: size, height: size, originX: gripX / 16, originY: PAL_GRIP.y / 16 }}>
-        <svg viewBox="0 0 16 16" width={size} height={size} shapeRendering="crispEdges" style={{ transform: flip ? 'scaleX(-1)' : undefined }}>
-          <Pix sprite={PAL} />
+      <motion.div animate={swing} initial={{ rotate: 0 }} style={{ width: w, height: h, originX: gripX / PAL_W, originY: PAL_GRIP.y / PAL_H }}>
+        <svg viewBox={`0 0 ${PAL_W} ${PAL_H}`} width={w} height={h} shapeRendering="crispEdges" style={{ transform: flip ? 'scaleX(-1)' : undefined }}>
+          <Pix sprite={PAL} color={night ? '#FFFFFF' : INK} fill={night ? INK : '#FFFFFF'} />
         </svg>
       </motion.div>
     </div>
@@ -148,12 +244,14 @@ interface Props {
   onHit?: () => void;
   /** Receptor: tocar el regal que ha caigut. */
   onGift?: () => void;
+  /** Marca invisible a la boca del tió (destí del menjar que hi vola). */
+  mouthRef?: Ref<HTMLSpanElement>;
   children?: ReactNode;
   label: string;
   className?: string;
 }
 
-export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onHit, onGift, children, label, className = '' }: Props) {
+export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onHit, onGift, mouthRef, children, label, className = '' }: Props) {
   const reduce = useReducedMotion();
   const body = useAnimationControls();
   const box = useRef<HTMLDivElement>(null);
@@ -200,13 +298,21 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   }, [hitKey, reduce, body]);
 
   // Alçada fixa, amplada estirada (mínim una mica menys que el contingut central).
+  // Mai no es retalla pels costats: si l'espai és ample, s'estira l'amplada; si és estret, s'hi afegeix cel per dalt
+  // (el tió i el terra queden sempre a baix).
   const aspect = size.h > 0 ? size.w / size.h : SCENE_W / SCENE_H;
-  const vbW = Math.max(SCENE_W * 0.9, SCENE_H * aspect);
+  const wide = aspect >= SCENE_W / SCENE_H;
+  const vbW = wide ? SCENE_H * aspect : SCENE_W;
+  const vbH = wide ? SCENE_H : SCENE_W / aspect;
   const ox = (vbW - SCENE_W) / 2;
-  const px = size.h > 0 ? size.h / SCENE_H : 6;
-  const shiftX = (vbW * px - size.w) / 2; // retall lateral quan l'espai és més estret que el contingut
-  const toScreen = (x: number, y: number) => ({ x: (ox + x) * px - shiftX, y: y * px });
+  const oy = vbH - SCENE_H;
+  const px = size.h > 0 ? size.h / vbH : 6;
+  const toScreen = (x: number, y: number) => ({ x: (ox + x) * px, y: (oy + y) * px });
   const tioCenter = toScreen(TX + TIO_W / 2, 0).x;
+  const night = look.scene === 'nit';
+  /** Vora dreta visible, en coordenades del contingut (l'escena pot estar retallada en pantalles estretes). */
+  const visibleRight = vbW - ox;
+  const mouth = toScreen(TX + 10, TY + 16);
 
   const local = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect();
@@ -225,7 +331,8 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   }, [ptr.touch, ptr.on, strike]);
 
   const gift = drops.find((d) => d.kind === 'regal');
-  const giftBox = gift ? { ...toScreen(gift.to, FLOOR - REGAL.length), w: REGAL[0].length * px, h: REGAL.length * px } : null;
+  const giftX = gift ? Math.max(TX + TIO_W - 6, Math.min(gift.to, visibleRight - REGAL[0].length - 1)) : 0;
+  const giftBox = gift ? { ...toScreen(giftX, FLOOR - REGAL.length), w: REGAL[0].length * px, h: REGAL.length * px } : null;
 
   return (
     <div
@@ -236,7 +343,8 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
       onPointerMove={(e) => onHit && e.pointerType === 'mouse' && setPtr({ ...local(e), on: true, touch: false })}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setPtr((p) => ({ ...p, on: false }))}
     >
-      <svg viewBox={`0 0 ${vbW} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className="absolute inset-0 block h-full w-full select-none" role="img" aria-label={label}>
+      <svg viewBox={`0 ${-oy} ${vbW} ${vbH}`} preserveAspectRatio="xMidYMid meet" shapeRendering="crispEdges" className="absolute inset-0 block h-full w-full select-none" role="img" aria-label={label}>
+        <rect x={0} y={-oy} width={vbW} height={oy + 1} fill={look.scene === 'nit' ? INK : '#FFFFFF'} />
         <Backdrop scene={look.scene} w={vbW} ox={ox} />
         <g transform={`translate(${ox} 0)`}>
           <motion.g animate={body} style={{ originX: 0.5, originY: 1, transformBox: 'fill-box' }}>
@@ -247,15 +355,16 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
               const sp = DROP[d.kind];
               const big = d.kind === 'regal';
               const land = FLOOR - sp.length;
+              const to = Math.max(TX + TIO_W - 6, Math.min(d.to, visibleRight - sp[0].length - 1));
               return (
                 <motion.g
                   key={d.id}
                   initial={reduce ? { opacity: 0 } : { opacity: 0, x: TX + 26, y: TY + 13 }}
-                  animate={reduce ? { opacity: 1, x: d.to, y: land } : { opacity: 1, x: [TX + 26, (TX + 26 + d.to) / 2, d.to], y: [TY + 13, big ? 0 : TY - 2, land] }}
+                  animate={reduce ? { opacity: 1, x: to, y: land } : { opacity: 1, x: [TX + 26, (TX + 26 + to) / 2, to], y: [TY + 13, big ? 0 : TY - 2, land] }}
                   exit={{ opacity: 0, transition: { duration: 0.4 } }}
                   transition={reduce ? { duration: 0.25 } : { duration: big ? 0.8 : 0.55, ease: [0.25, 0.1, 0.25, 1] }}
                 >
-                  <Pix sprite={sp} />
+                  <Pix sprite={sp} color={night ? '#FFFFFF' : INK} fill={night ? INK : '#FFFFFF'} />
                 </motion.g>
               );
             })}
@@ -288,8 +397,9 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
         </motion.button>
       )}
 
+      {mouthRef && <span ref={mouthRef} aria-hidden className="pointer-events-none absolute h-px w-px" style={{ left: mouth.x, top: mouth.y }} />}
       {children}
-      {onHit && <StickCursor x={ptr.x} y={ptr.y} px={px} strikeKey={strike} visible={ptr.on} flip={ptr.x > tioCenter} />}
+      {onHit && <StickCursor x={ptr.x} y={ptr.y} px={px} strikeKey={strike} visible={ptr.on} flip={ptr.x < tioCenter} night={look.scene === 'nit'} />}
     </div>
   );
 }
