@@ -14,6 +14,12 @@ import Scene from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
 import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
 import { PATTERNS } from '../pixel/tio';
+import homeSvg from 'pixelarticons/svg/home.svg?raw';
+import treeSvg from 'pixelarticons/svg/tree-pine.svg?raw';
+import snowSvg from 'pixelarticons/svg/snowflake.svg?raw';
+import moonSvg from 'pixelarticons/svg/moon.svg?raw';
+import plusSvg from 'pixelarticons/svg/plus.svg?raw';
+import minusSvg from 'pixelarticons/svg/minus.svg?raw';
 import { Header, HowTo, Label, Sheet } from '../components/ui';
 import { GiftPaper, RecipientStage } from './Recipient';
 
@@ -33,54 +39,26 @@ const MODE_INFO: Record<Mode, { label: string; sub: string }> = {
 
 /* ------------------------------ Peces petites ------------------------------ */
 
-const PI_MINI = ['...#...', '..###..', '.#####.', '..###..', '.#####.', '#######', '...#...'];
-const FINESTRA_MINI = ['#########', '#...#...#', '#...#...#', '#########', '#...#...#', '#...#...#', '#########'];
-const DOTS: [number, number][] = [[9, 4], [19, 3], [29, 5], [14, 8], [24, 7], [33, 9], [11, 11], [27, 11]];
-
-/** Miniatura del fons en píxels (1 bit). */
-function SceneThumb({ id }: { id: SceneId }) {
-  const night = id === 'nit';
-  const ink = night ? '#FFFFFF' : '#111111';
-  const px = (rows: string[], ox: number, oy: number) =>
-    rows.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? <rect key={`${ox}-${x}-${y}`} x={ox + x} y={oy + y} width="1.02" height="1.02" fill={ink} /> : null)));
-  return (
-    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-full w-full ${night ? 'bg-ink' : 'bg-[#E4E4E4]'}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      {id === 'casa' && (
-        <>
-          {px(FINESTRA_MINI, 15.5, 3)}
-          <rect x="13" y="12" width="14" height="1" fill={ink} />
-        </>
-      )}
-      {id === 'bosc' && [10, 16.5, 23].map((x) => <g key={x}>{px(PI_MINI, x, 5)}</g>)}
-      {(id === 'neu' || night) && (
-        <>
-          {DOTS.map(([x, y]) => (
-            <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" fill={ink} />
-          ))}
-          <rect x="3" y="14" width="34" height="1" fill={ink} />
-        </>
-      )}
-    </svg>
-  );
-}
+/** Icones d'escenari (pixelarticons, graella 24×24). */
+const SCENE_ICON: Record<SceneId, string> = { casa: homeSvg, bosc: treeSvg, neu: snowSvg, nit: moonSvg };
+const PxIcon = ({ svg, className = '' }: { svg: string; className?: string }) => (
+  <span className={`block [&>svg]:h-full [&>svg]:w-full ${className}`} dangerouslySetInnerHTML={{ __html: svg }} aria-hidden />
+);
 
 /**
- * Mostra de l'estampat, repetit amb les mides del dibuix de la manta (línies i punts de 2 px):
- * ratlles inclinades, punts esglaonats, escocès (línies verticals + bandes) i quadres.
+ * Mostra quadrada de cada estampat de manta (16×16 píxels, net i llegible):
+ * ratlles = línies, punts = punts, escocès = bandes que es creuen, quadres = quadres.
  */
-const SW = 26;
-const SH = 16;
-const SWATCH_TEST: Record<keyof typeof PATTERNS, (x: number, y: number) => boolean> = {
-  diagonals: (x, y) => (((y - Math.floor(x / 3)) % 7) + 7) % 7 < 4,
-  punts: (x, y) => x % 5 >= 1 && x % 5 < 3 && (((y + Math.floor(x / 5) * 2) % 6) + 6) % 6 < 2,
-  escoces: (x, y) => [9, 12, 13, 16, 17].includes(x % 20) || y % 8 === 5 || y % 8 === 6,
-  quadres: (x, y) => x % 5 < 2 || y % 5 < 2,
+const r = (x: number, y: number, w: number, h: number, o = 1) => <rect key={`${x}-${y}-${w}-${h}-${o}`} x={x} y={y} width={w} height={h} fill="#111111" fillOpacity={o} />;
+const SWATCH: Record<keyof typeof PATTERNS, JSX.Element[]> = {
+  diagonals: [0, 1, 2, 3, 4].flatMap((i) => Array.from({ length: 16 }, (_, k) => r(k, (((i * 4 - k) % 20) + 20) % 20 - 2, 1, 2))),
+  punts: [1, 5, 9, 13].flatMap((y, j) => [1, 5, 9, 13].map((x) => r(x + (j % 2) * 2 - 1, y, 2, 2))),
+  escoces: [r(2, 0, 4, 16, 0.35), r(0, 2, 16, 4, 0.35), r(10, 0, 4, 16, 0.35), r(0, 10, 16, 4, 0.35), r(8, 0, 1, 16), r(0, 8, 16, 1)],
+  quadres: [0, 4, 8, 12].flatMap((y, j) => [0, 4, 8, 12].filter((_, i) => (i + j) % 2 === 0).map((x) => r(x, y, 4, 4))),
 };
-const swatch = (id: keyof typeof PATTERNS) => Array.from({ length: SH }, (_, y) => Array.from({ length: SW }, (_, x) => (SWATCH_TEST[id](x, y) ? '#' : '.')).join(''));
-const SWATCHES = Object.fromEntries(Object.keys(SWATCH_TEST).map((k) => [k, swatch(k as keyof typeof PATTERNS)])) as unknown as Record<keyof typeof PATTERNS, Sprite>;
 const MantaSwatch = ({ manta }: { manta: keyof typeof PATTERNS }) => (
-  <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className="block h-full w-full bg-white" aria-hidden>
-    <Pix sprite={SWATCHES[manta]} color="#111111" />
+  <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className="block h-full w-full bg-white" aria-hidden>
+    {SWATCH[manta]}
   </svg>
 );
 
@@ -93,7 +71,7 @@ function Choice({ on, onClick, label, children }: { on: boolean; onClick: () => 
       onClick={onClick}
       className={`flex h-11 items-center gap-2.5 rounded-[12px] border-2 p-1 pr-2.5 text-left text-[13px] transition-[transform,border-color,background-color] duration-100 active:scale-[0.97] short:h-9 ${on ? 'border-ink bg-white font-medium' : 'border-transparent bg-soft hover:border-line'}`}
     >
-      <span className="h-full w-14 shrink-0 overflow-hidden rounded-[8px] border border-black/10">{children}</span>
+      <span className="aspect-square h-full shrink-0 overflow-hidden rounded-[8px] border border-black/10">{children}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {on && <span className="text-pine" aria-hidden>✓</span>}
     </button>
@@ -159,7 +137,6 @@ export default function Editor() {
   const { s, dispatch } = useEditor();
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<0 | 1>(0);
-  const [dir, setDir] = useState(1);
   const [help, setHelp] = useState(false);
   const [share, setShare] = useState(false);
   const [says, setSays] = useState('Avui em portaré bé!');
@@ -189,7 +166,6 @@ export default function Editor() {
 
   const go = (p: 0 | 1) => {
     if (p === phase) return;
-    setDir(p > phase ? 1 : -1);
     setPhase(p);
     setSimOpen(false);
     setSimKey((k) => k + 1);
@@ -256,15 +232,13 @@ export default function Editor() {
   };
 
   const input = 'h-11 w-full rounded-[10px] border border-line bg-white px-3 font-mono text-[12px] outline-none transition-colors placeholder:text-muted focus:border-ink';
-  const slide = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { opacity: 0, x: 40 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -40 * dir } };
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.18, ease: 'easeOut' } } as const;
 
   /* ------------------------------- Fase 1 ------------------------------- */
   const phaseTio = (
     <>
       {/* Escena en directe */}
-      <section className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="El teu tió">
+      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="El teu tió">
         <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
           <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} onHit={tryHit} label={says} mouthRef={mouthRef} happy={happy} />
         </div>
@@ -276,11 +250,11 @@ export default function Editor() {
             <Hearts level={happy} /> {HAPPY_LABEL[happy]}
           </span>
         </div>
-      </section>
+      </motion.section>
 
       {/* Tauler */}
       <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
-        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
+        <motion.div {...fade} className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
           <div className="short:hidden">
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 1 de 2 · El teu tió</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:mt-1 short:text-[20px] [@media(min-width:1024px)_and_(max-height:740px)]:hidden">Fes-lo a la teva manera.</h2>
@@ -290,7 +264,7 @@ export default function Editor() {
             <div className="grid grid-cols-2 gap-1.5">
               {SCENES.map((sc) => (
                 <Choice key={sc} on={s.scene === sc} label={SCENE_LABEL[sc]} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })}>
-                  <SceneThumb id={sc} />
+                  <span className={`grid h-full w-full place-items-center ${sc === 'nit' ? 'bg-ink text-white' : 'bg-[#E4E4E4] text-ink'}`}><PxIcon svg={SCENE_ICON[sc]} className="h-5 w-5" /></span>
                 </Choice>
               ))}
             </div>
@@ -340,46 +314,41 @@ export default function Editor() {
                 Cada aliment és <b className="font-medium text-ink">un cop de pal</b> que haurà de fer qui el rebi. Com més menja, més content està.
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5 pt-1.5">
+            <div className="grid grid-cols-5 gap-1.5">
               {FOODS.map((f) => {
                 const c = count(f);
                 return (
-                  <div key={f} className="relative">
+                  <div key={f} className={`flex flex-col overflow-hidden rounded-[14px] transition-colors ${c > 0 ? 'bg-white ring-2 ring-inset ring-ink' : 'bg-soft'}`}>
                     <button
                       type="button"
                       disabled={full}
                       onClick={(e) => feed(f, e.currentTarget.querySelector('svg')!.getBoundingClientRect())}
                       title={full ? 'No hi cap res més' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
-                      className="flex min-h-[78px] w-full flex-col items-center justify-center gap-1 rounded-[14px] bg-soft px-0.5 pb-2 pt-2.5 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 short:min-h-[66px] short:pt-2"
+                      className="flex flex-1 flex-col items-center justify-center gap-1 px-0.5 pb-1 pt-2.5 transition-transform duration-100 ease-out active:scale-[0.96] disabled:cursor-not-allowed short:pt-2"
                     >
                       <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7" shapeRendering="crispEdges" aria-hidden>
                         <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
                       </svg>
                       <span className="text-center text-[11px] font-medium leading-tight">{FOOD[f].label}</span>
                     </button>
-                    <AnimatePresence>
-                      {c > 0 && (
-                        <motion.div
-                          initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-                          transition={{ type: 'spring', bounce: 0.3, duration: 0.3 }}
-                          className="absolute -right-1 -top-1.5 flex h-6 items-center overflow-hidden rounded-full bg-red text-[11px] font-semibold tabular-nums text-white shadow-[0_0_0_2px_#fff]"
-                        >
-                          <button type="button" onClick={() => unfeedFood(f)} aria-label={`Treu una ${FOOD[f].label.toLowerCase()}`} className="grid h-6 w-6 place-items-center text-[14px] leading-none hover:bg-black/15 active:bg-black/25">
-                            −
-                          </button>
-                          <span className="pr-2">{c}</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <div className="flex h-8 items-center justify-between px-1 pb-1">
+                      <button type="button" disabled={c === 0} onClick={() => unfeedFood(f)} aria-label={`Treu ${FOOD[f].label.toLowerCase()}`} className="grid h-7 w-7 place-items-center rounded-full transition-[transform,background-color] duration-100 hover:bg-black/5 active:scale-[0.9] disabled:opacity-25 disabled:active:scale-100">
+                        <PxIcon svg={minusSvg} className="h-4 w-4" />
+                      </button>
+                      <motion.span key={c} initial={reduce || c === 0 ? false : { scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.4, duration: 0.3 }} className={`text-[13px] font-semibold tabular-nums ${c ? 'text-ink' : 'text-muted'}`}>
+                        {c}
+                      </motion.span>
+                      <button type="button" disabled={full} onClick={(e) => feed(f, e.currentTarget.closest('div')!.parentElement!.querySelector('svg')!.getBoundingClientRect())} aria-label={`Afegeix ${FOOD[f].label.toLowerCase()}`} className="grid h-7 w-7 place-items-center rounded-full transition-[transform,background-color] duration-100 hover:bg-black/5 active:scale-[0.9] disabled:opacity-25 disabled:active:scale-100">
+                        <PxIcon svg={plusSvg} className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
             <p className="mt-1.5 text-[11px] text-muted short:hidden">{full ? `Màxim ${FOOD_MAX} cops: ja no hi cap res més.` : `De 1 a ${FOOD_MAX} cops.`}</p>
           </Section>
-        </div>
+        </motion.div>
 
         <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
           <button
@@ -401,7 +370,7 @@ export default function Editor() {
   const phaseGift = (
     <>
       {/* Simulador: exactament el que veurà qui el rebi */}
-      <section className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="Simulador">
+      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="Simulador">
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="text-[13px] font-medium">
             Així ho veurà qui el rebi <span className="text-muted">· prova-ho</span>
@@ -430,11 +399,11 @@ export default function Editor() {
             )}
           </AnimatePresence>
         </div>
-      </section>
+      </motion.section>
 
       {/* Tauler del regal */}
       <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
-        <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+        <motion.div {...fade} className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 2 de 2 · El regal</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
@@ -485,7 +454,7 @@ export default function Editor() {
               className="h-28 w-full resize-none rounded-[10px] border border-line bg-white p-3 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-20"
             />
           </Section>
-        </div>
+        </motion.div>
 
         <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
           <div className="flex gap-2">
@@ -511,16 +480,9 @@ export default function Editor() {
     <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
       <Header steps={STEPS} step={phase} reach={n > 0 ? 1 : 0} onStep={(i) => go(i as 0 | 1)} onHelp={() => setHelp(true)} />
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.main
-          key={phase}
-          {...slide}
-          transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-          className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[420px_minmax(0,1fr)] short:pb-4"
-        >
-          {phase === 0 ? phaseTio : phaseGift}
-        </motion.main>
-      </AnimatePresence>
+      <main className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[420px_minmax(0,1fr)] short:pb-4">
+        {phase === 0 ? phaseTio : phaseGift}
+      </main>
 
       {flights.map((f) => (
         <FoodFlight
