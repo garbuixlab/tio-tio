@@ -12,7 +12,7 @@ import { shrinkImage } from '../lib/image';
 import { FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
 import Scene from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
-import { CAVA, LLET, MANDARINA, NEULES, TIO_FILL, TIO_IDLE, TORRO, type Sprite } from '../pixel/sprites';
+import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
 import { PATTERNS } from '../pixel/tio';
 import { Header, HowTo, Label, Sheet } from '../components/ui';
 import { GiftPaper, RecipientStage } from './Recipient';
@@ -64,16 +64,24 @@ function SceneThumb({ id }: { id: SceneId }) {
   );
 }
 
-/** Miniatura del tió amb la manta, tal com surt a l'escena (el dibuix original, sense retocs). */
-const TioThumb = ({ manta }: { manta: keyof typeof PATTERNS }) => (
-  <span className="grid h-full w-full place-items-center bg-[#D9D9D9]">
-    <svg viewBox="-3 -3 76 58" shapeRendering="crispEdges" className="h-[88%]" aria-hidden>
-      <Pix sprite={TIO_FILL} color="#FFFFFF" />
-      <Pix sprite={PATTERNS[manta]} color="#111111" />
-      <Pix sprite={TIO_IDLE} color="#111111" />
-      <rect x="-3" y="52" width="76" height="2" fill="#111111" />
-    </svg>
-  </span>
+/**
+ * Mostra de l'estampat, repetit amb les mides del dibuix de la manta (línies i punts de 2 px):
+ * ratlles inclinades, punts esglaonats, escocès (línies verticals + bandes) i quadres.
+ */
+const SW = 26;
+const SH = 16;
+const SWATCH_TEST: Record<keyof typeof PATTERNS, (x: number, y: number) => boolean> = {
+  diagonals: (x, y) => (((y - Math.floor(x / 3)) % 7) + 7) % 7 < 4,
+  punts: (x, y) => x % 5 >= 1 && x % 5 < 3 && (((y + Math.floor(x / 5) * 2) % 6) + 6) % 6 < 2,
+  escoces: (x, y) => [9, 12, 13, 16, 17].includes(x % 20) || y % 8 === 5 || y % 8 === 6,
+  quadres: (x, y) => x % 5 < 2 || y % 5 < 2,
+};
+const swatch = (id: keyof typeof PATTERNS) => Array.from({ length: SH }, (_, y) => Array.from({ length: SW }, (_, x) => (SWATCH_TEST[id](x, y) ? '#' : '.')).join(''));
+const SWATCHES = Object.fromEntries(Object.keys(SWATCH_TEST).map((k) => [k, swatch(k as keyof typeof PATTERNS)])) as unknown as Record<keyof typeof PATTERNS, Sprite>;
+const MantaSwatch = ({ manta }: { manta: keyof typeof PATTERNS }) => (
+  <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className="block h-full w-full bg-white" aria-hidden>
+    <Pix sprite={SWATCHES[manta]} color="#111111" />
+  </svg>
 );
 
 /** Opció seleccionable amb vora interna (no es retalla). */
@@ -85,7 +93,7 @@ function Choice({ on, onClick, label, children }: { on: boolean; onClick: () => 
       onClick={onClick}
       className={`flex h-11 items-center gap-2.5 rounded-[12px] border-2 p-1 pr-2.5 text-left text-[13px] transition-[transform,border-color,background-color] duration-100 active:scale-[0.97] short:h-9 ${on ? 'border-ink bg-white font-medium' : 'border-transparent bg-soft hover:border-line'}`}
     >
-      <span className="h-full w-14 shrink-0 overflow-hidden rounded-[8px]">{children}</span>
+      <span className="h-full w-14 shrink-0 overflow-hidden rounded-[8px] border border-black/10">{children}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {on && <span className="text-pine" aria-hidden>✓</span>}
     </button>
@@ -292,7 +300,7 @@ export default function Editor() {
             <div className="grid grid-cols-2 gap-1.5">
               {MANTES.map((m, i) => (
                 <Choice key={m.id} on={s.manta === i} label={m.label} onClick={() => dispatch({ type: 'look', patch: { manta: i } })}>
-                  <TioThumb manta={m.id} />
+                  <MantaSwatch manta={m.id} />
                 </Choice>
               ))}
             </div>
