@@ -33,7 +33,7 @@ const WIDE: Layout = {
   ],
   tio: { x: 290, y: 200, w: 490 },
   pal: { x: 842, y: 40, w: 145 },
-  gift: { x: 895, y: 470, w: 365 },
+  gift: { x: 895, y: 392, w: 365 }, // base de la capsa = base de «DIGITAL»
   btn: 26,
 };
 const TALL: Layout = {
@@ -76,7 +76,15 @@ function Word({ x, y, children, green = false, delay = 0 }: { x: number; y: numb
 function Gift({ open, label, onEnter, onOpen, at, btn }: { open: boolean; label: string; onEnter: () => void; onOpen: () => void; at: Layout['gift']; btn: number }) {
   const reduce = useReducedMotion();
   return (
-    <div className="absolute" style={{ left: u(at.x), top: u(at.y), width: u(at.w), height: u(at.w * 0.82) }} onPointerEnter={onOpen} onPointerDown={onOpen}>
+    <motion.div
+      className="absolute"
+      style={{ left: u(at.x), top: u(at.y), width: u(at.w), height: u(at.w * 0.82), originX: 0.5, originY: 1 }}
+      onPointerEnter={onOpen}
+      onPointerDown={onOpen}
+      // Tancat: tremola a cops (vol que l'obris). Obert: quiet.
+      animate={!open && !reduce ? { rotate: [0, -3, 3, -2.5, 2.5, -1, 0], y: [0, -2, 0, -1, 0, 0, 0] } : { rotate: 0, y: 0 }}
+      transition={!open && !reduce ? { duration: 0.6, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.9 } : { type: 'spring', bounce: 0, duration: 0.3 }}
+    >
       {/* Capsa */}
       <svg viewBox="0 0 36 12" shapeRendering="crispEdges" className="absolute bottom-0 left-[2%] w-[96%]" aria-hidden>
         <rect x="0.5" y="0.5" width="35" height="11" fill="#FFFFFF" stroke="#111111" strokeWidth="1" />
@@ -115,7 +123,7 @@ function Gift({ open, label, onEnter, onOpen, at, btn }: { open: boolean; label:
         <rect x="0.5" y="5.5" width="37" height="4" fill="#FFFFFF" stroke="#111111" strokeWidth="1" />
         <rect x="1" y="7" width="36" height="1" fill="#111111" />
       </motion.svg>
-    </div>
+    </motion.div>
   );
 }
 
@@ -145,7 +153,7 @@ export default function Splash({ open, onClose, cta, scope }: { open: boolean; o
   FONT = L.font;
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => setGift(true), reduce ? 300 : 1300);
+    const t = window.setTimeout(() => setGift(true), 4000); // si no l'han obert passant-hi el cursor, s'obre sol
     return () => window.clearTimeout(t);
   }, [open, reduce]);
   const enter = () => {
