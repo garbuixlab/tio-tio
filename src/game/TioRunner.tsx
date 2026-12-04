@@ -232,8 +232,9 @@ export default function TioRunner({ manta, night, onExit }: { manta: number; nig
           </button>
         </span>
       </div>
+      {/* Avisos a dalt, sota el marcador: mai no toquen el tió (que corre a baix) */}
       {phase !== 'play' && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-14 flex flex-col items-center gap-1 px-4 text-center sm:top-16">
           {phase === 'over' ? (
             <>
               <p className="font-pixel text-[22px] text-red">Ai! Has xocat amb {hitBy}.</p>
