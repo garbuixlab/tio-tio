@@ -66,7 +66,7 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
             animate={{ y: 0, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
             transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-            className={`max-h-[90dvh] w-full overflow-y-auto bg-white p-6 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_20px_60px_rgb(0_0_0/0.18)] ${wide ? 'max-w-[640px]' : 'max-w-[480px]'}`}
+            className={`max-h-[90dvh] w-full overflow-y-auto bg-white p-6 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_20px_60px_rgb(0_0_0/0.18)] ${wide ? 'max-w-[880px]' : 'max-w-[480px]'}`}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>

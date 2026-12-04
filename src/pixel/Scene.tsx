@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { MANTES, type MantaId, type TioLook } from '../lib/model';
 import { Pix } from './Pix';
+import { PATTERNS } from './tio';
 import {
   AVET_TEST,
   BOLET,
@@ -155,18 +156,6 @@ function Backdrop({ scene, w, ox }: { scene: TioLook['scene']; w: number; ox: nu
     </g>
   );
 }
-
-/**
- * Estampats de la manta, generats dins la forma de la manta del dibuix (TIO_LOG), amb línies de 2 px
- * com el contorn: diagonals (les originals), rectes, punts i quadres.
- */
-const pattern = (test: (x: number, y: number) => boolean): Sprite => TIO_LOG.map((row, y) => [...row].map((c, x) => (c === '#' && test(x, y) ? '#' : '.')).join(''));
-const PATTERNS: Record<MantaId, Sprite> = {
-  diagonals: TIO_STRIPES,
-  rectes: pattern((_, y) => y % 6 < 2),
-  punts: pattern((x, y) => y % 6 < 2 && (x + (Math.floor(y / 6) % 2) * 3) % 6 < 2),
-  quadres: pattern((x, y) => x % 6 < 2 || y % 6 < 2),
-};
 
 function Tio({ look, mood, hit, blink }: { look: TioLook; mood: Mood; hit: boolean; blink: boolean }) {
   const m = MANTES[look.manta] ?? MANTES[0];

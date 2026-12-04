@@ -825,17 +825,17 @@ export const CAPSA: Sprite = [
   '.....#####.################',
 ];
 
-/** Caca amb forma d’emoji (1 bit, amb ulls i somriure). */
+/** Caca (1 bit, espiral de tres pisos, sense cara). */
 export const CACA: Sprite = [
   '......##.....',
   '.....#ww#....',
   '....######...',
   '...#wwwwww#..',
-  '..#ww#ww#ww#.',
+  '..#wwwwwwww#.',
   '..##########.',
   '.#wwwwwwwwww#',
-  '#ww#wwwww#ww#',
-  '#www#####www#',
+  '#wwwwwwwwwww#',
+  '#wwwwwwwwwww#',
   '#############',
 ];
 

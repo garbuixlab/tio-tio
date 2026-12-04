@@ -12,6 +12,7 @@ import Scene, { type Drop } from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
 import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
 import { Header, HowTo, Label, Sheet } from '../components/ui';
+import TioRunner from '../game/TioRunner';
 
 const SCENE_LABEL: Record<SceneId, string> = { casa: 'Casa', bosc: 'Bosc', neu: 'Neu', nit: 'Nit' };
 const FOOD: Record<Food, { label: string; sprite: Sprite; says: string }> = {
@@ -108,6 +109,8 @@ export default function Editor() {
   const [drops, setDrops] = useState<Drop[]>([]);
   const [chewing, setChewing] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
+  const [game, setGame] = useState(false);
+  const [bored, setBored] = useState(false);
   const mouthRef = useRef<HTMLSpanElement>(null);
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState('');
@@ -136,6 +139,35 @@ export default function Editor() {
     const t = window.setTimeout(() => setShowSaved(false), 1600);
     return () => window.clearTimeout(t);
   }, [savedAt]);
+
+  // El tió s'avorreix: després d'una estona sense tocar res, et proposa jugar (una vegada per visita, sense interrompre).
+  useEffect(() => {
+    if (window.sessionStorage.getItem('tio.avorrit')) return;
+    let t = 0;
+    const arm = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        window.sessionStorage.setItem('tio.avorrit', '1');
+        setBored(true);
+        setSays('M’avorreixo… jugues amb mi?');
+        navigator.vibrate?.(12);
+      }, 40_000);
+    };
+    arm();
+    window.addEventListener('pointerdown', arm);
+    window.addEventListener('keydown', arm);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', arm);
+      window.removeEventListener('keydown', arm);
+    };
+  }, []);
+  const openGame = () => {
+    setBored(false);
+    setGame(true);
+  };
+  // Rècord del joc (es refresca en sortir-ne).
+  const best = useMemo(() => Number(window.localStorage.getItem('tio.joc.rècord') ?? 0) || 0, [game]);
 
   const count = (f: Food) => s.ate.filter((x) => x === f).length;
 
@@ -208,11 +240,30 @@ export default function Editor() {
         {/* Centre: tió + menjar */}
         <section className="order-1 flex flex-col lg:col-start-2 lg:row-start-1 lg:min-h-0" aria-label="El teu tió">
           <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
-            <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} drops={drops} onHit={hit} label={says} mouthRef={mouthRef} />
+            {/* El joc es juga aquí mateix, a l'espai del tió */}
+            {game ? (
+              <TioRunner manta={s.manta} night={s.scene === 'nit'} onExit={() => setGame(false)} />
+            ) : (
+              <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} drops={drops} onHit={hit} label={says} mouthRef={mouthRef} />
+            )}
           </div>
-          <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="pt-3 font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
-            {says}
-          </motion.p>
+          <div className="flex min-h-[40px] items-center justify-between gap-3 pt-3">
+            <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
+              {says}
+            </motion.p>
+            {bored && (
+              <motion.button
+                type="button"
+                onClick={openGame}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', bounce: 0.4, duration: 0.4 }}
+                className="h-9 shrink-0 rounded-full bg-red px-4 text-[13px] font-medium text-white transition-transform active:scale-[0.96]"
+              >
+                Juguem! ↗
+              </motion.button>
+            )}
+          </div>
 
           {/* Una mica de teca: targetes que responen en prémer, comptador per aliment i panxa que s'omple */}
           <div className="mt-4 short:mt-2">
@@ -280,7 +331,7 @@ export default function Editor() {
         </section>
 
         {/* El seu racó */}
-        <aside className="order-2 lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
+        <aside className="order-2 flex flex-col lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
           <div className="mb-5 flex items-baseline justify-between lg:block">
             <h2 className="text-[16px] font-semibold">El seu racó</h2>
             <button type="button" onClick={() => dispatch({ type: 'resetLook' })} className="h-8 text-[12px] text-muted hover:text-ink lg:h-auto">
@@ -308,6 +359,26 @@ export default function Editor() {
             ))}
           </div>
           <p className="mt-2 text-[12px] text-muted">Estampats de tota la vida</p>
+
+          {/* Jugar amb el tió: targeta que ocupa l'espai que queda (apple-design: tota la targeta es pot tocar, respon en prémer) */}
+          <button
+            type="button"
+            onClick={openGame}
+            aria-pressed={game}
+            className="group mt-6 flex min-h-[148px] w-full flex-col justify-between gap-4 rounded-[20px] bg-soft p-4 text-left transition-[transform,background-color] duration-150 ease-out hover:bg-[#ECECEC] active:scale-[0.98] lg:flex-1"
+          >
+            <span>
+              <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em]">Juga amb el tió</span>
+              <span className="mt-1 block text-[13px] leading-snug text-muted">Salta avets, regals i caques. Cada cop més ràpid.</span>
+            </span>
+            <span className="flex items-center justify-between">
+              <span className="font-pixel text-[13px] tabular-nums text-muted">{best > 0 ? `Rècord ${String(best).padStart(5, '0')}` : ''}</span>
+              <span className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
+                {game ? 'Jugant…' : 'Juga'}
+                {!game && <span aria-hidden>▸</span>}
+              </span>
+            </span>
+          </button>
         </aside>
 
         {/* 02 / La sorpresa */}
