@@ -18,6 +18,7 @@ type Action =
   | { type: 'resetLook' }
   | { type: 'feed'; food: Food }
   | { type: 'unfeed' }
+  | { type: 'unfeedFood'; food: Food }
   | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'message'>> }
   | { type: 'addImage'; src: string }
   | { type: 'removeImage'; index: number };
@@ -32,6 +33,10 @@ function reducer(s: EditorState, a: Action): EditorState {
       return s.ate.length >= FOOD_MAX ? s : { ...s, ate: [...s.ate, a.food] };
     case 'unfeed':
       return { ...s, ate: s.ate.slice(0, -1) };
+    case 'unfeedFood': {
+      const i = s.ate.lastIndexOf(a.food);
+      return i < 0 ? s : { ...s, ate: [...s.ate.slice(0, i), ...s.ate.slice(i + 1)] };
+    }
     case 'gift':
       return {
         ...s,

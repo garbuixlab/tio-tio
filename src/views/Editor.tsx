@@ -44,7 +44,7 @@ function SceneThumb({ id }: { id: SceneId }) {
   const px = (rows: string[], ox: number, oy: number) =>
     rows.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? <rect key={`${ox}-${x}-${y}`} x={ox + x} y={oy + y} width="1.02" height="1.02" fill={ink} /> : null)));
   return (
-    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-10 w-full rounded-[6px] short:h-8 ${night ? 'bg-ink' : 'bg-soft'}`} aria-hidden>
+    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-full w-full ${night ? 'bg-ink' : 'bg-[#E4E4E4]'}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
       {id === 'casa' && (
         <>
           {px(FINESTRA_MINI, 15.5, 3)}
@@ -66,8 +66,8 @@ function SceneThumb({ id }: { id: SceneId }) {
 
 /** Miniatura del tió amb la manta, tal com surt a l'escena (el dibuix original, sense retocs). */
 const TioThumb = ({ manta }: { manta: keyof typeof PATTERNS }) => (
-  <span className="grid aspect-[5/4] w-full place-items-center rounded-[8px] bg-[#D9D9D9]">
-    <svg viewBox="-3 -3 76 58" shapeRendering="crispEdges" className="w-[86%]" aria-hidden>
+  <span className="grid h-full w-full place-items-center bg-[#D9D9D9]">
+    <svg viewBox="-3 -3 76 58" shapeRendering="crispEdges" className="h-[88%]" aria-hidden>
       <Pix sprite={TIO_FILL} color="#FFFFFF" />
       <Pix sprite={PATTERNS[manta]} color="#111111" />
       <Pix sprite={TIO_IDLE} color="#111111" />
@@ -77,16 +77,17 @@ const TioThumb = ({ manta }: { manta: keyof typeof PATTERNS }) => (
 );
 
 /** Opció seleccionable amb vora interna (no es retalla). */
-function Choice({ on, onClick, label, children, className = '' }: { on: boolean; onClick: () => void; label: string; children: ReactNode; className?: string }) {
+function Choice({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={on}
-      aria-label={label}
       onClick={onClick}
-      className={`rounded-[10px] border-2 p-1 text-left transition-[transform,border-color] duration-100 active:scale-[0.97] ${on ? 'border-ink' : 'border-transparent hover:border-line'} ${className}`}
+      className={`flex h-11 items-center gap-2.5 rounded-[12px] border-2 p-1 pr-2.5 text-left text-[13px] transition-[transform,border-color,background-color] duration-100 active:scale-[0.97] short:h-9 ${on ? 'border-ink bg-white font-medium' : 'border-transparent bg-soft hover:border-line'}`}
     >
-      {children}
+      <span className="h-full w-14 shrink-0 overflow-hidden rounded-[8px]">{children}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {on && <span className="text-pine" aria-hidden>✓</span>}
     </button>
   );
 }
@@ -202,6 +203,10 @@ export default function Editor() {
     if (reduce || !m) return chew();
     setFlights((fl) => [...fl, { id: Date.now() + Math.random(), food: f, from: { x: from.left + from.width / 2, y: from.top + from.height / 2 }, to: { x: m.left, y: m.top } }]);
   };
+  const unfeedFood = (f: Food) => {
+    dispatch({ type: 'unfeedFood', food: f });
+    setSays(`D’acord, sense ${FOOD[f].label.toLowerCase()}.`);
+  };
   const undo = () => {
     if (!n) return;
     dispatch({ type: 'unfeed' });
@@ -251,7 +256,7 @@ export default function Editor() {
   const phaseTio = (
     <>
       {/* Escena en directe */}
-      <section className="order-1 flex flex-col lg:min-h-0" aria-label="El teu tió">
+      <section className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="El teu tió">
         <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
           <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} onHit={tryHit} label={says} mouthRef={mouthRef} happy={happy} />
         </div>
@@ -266,36 +271,28 @@ export default function Editor() {
       </section>
 
       {/* Tauler */}
-      <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
+      <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
         <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
-          <div>
+          <div className="short:hidden">
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 1 de 2 · El teu tió</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:mt-1 short:text-[20px] [@media(min-width:1024px)_and_(max-height:740px)]:hidden">Fes-lo a la teva manera.</h2>
           </div>
 
           <Section n={1} title="Escenari">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {SCENES.map((sc) => (
                 <Choice key={sc} on={s.scene === sc} label={SCENE_LABEL[sc]} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })}>
                   <SceneThumb id={sc} />
-                  <span className="mt-1 flex items-center justify-between px-0.5 text-[12px]">
-                    {SCENE_LABEL[sc]}
-                    {s.scene === sc && <span className="text-pine">✓</span>}
-                  </span>
                 </Choice>
               ))}
             </div>
           </Section>
 
           <Section n={2} title="Manta">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {MANTES.map((m, i) => (
                 <Choice key={m.id} on={s.manta === i} label={m.label} onClick={() => dispatch({ type: 'look', patch: { manta: i } })}>
                   <TioThumb manta={m.id} />
-                  <span className="mt-1 flex items-center justify-between px-0.5 text-[12px] short:hidden">
-                    {m.label}
-                    {s.manta === i && <span className="text-pine">✓</span>}
-                  </span>
                 </Choice>
               ))}
             </div>
@@ -335,41 +332,44 @@ export default function Editor() {
                 Cada aliment és <b className="font-medium text-ink">un cop de pal</b> que haurà de fer qui el rebi. Com més menja, més content està.
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-5 gap-1.5 pt-1.5">
               {FOODS.map((f) => {
                 const c = count(f);
                 return (
-                  <button
-                    key={f}
-                    type="button"
-                    disabled={full}
-                    onClick={(e) => feed(f, e.currentTarget.querySelector('svg')!.getBoundingClientRect())}
-                    title={full ? 'No hi cap res més' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
-                    className="relative flex min-h-[78px] flex-col items-center justify-center gap-1 rounded-[14px] bg-soft px-0.5 pb-2 pt-2.5 short:min-h-[66px] short:pt-2 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
-                  >
-                    <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7" shapeRendering="crispEdges" aria-hidden>
-                      <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
-                    </svg>
-                    <span className="text-center text-[11px] font-medium leading-tight">{FOOD[f].label}</span>
+                  <div key={f} className="relative">
+                    <button
+                      type="button"
+                      disabled={full}
+                      onClick={(e) => feed(f, e.currentTarget.querySelector('svg')!.getBoundingClientRect())}
+                      title={full ? 'No hi cap res més' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
+                      className="flex min-h-[78px] w-full flex-col items-center justify-center gap-1 rounded-[14px] bg-soft px-0.5 pb-2 pt-2.5 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 short:min-h-[66px] short:pt-2"
+                    >
+                      <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7" shapeRendering="crispEdges" aria-hidden>
+                        <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
+                      </svg>
+                      <span className="text-center text-[11px] font-medium leading-tight">{FOOD[f].label}</span>
+                    </button>
                     <AnimatePresence>
                       {c > 0 && (
-                        <motion.span
-                          key={c}
-                          initial={reduce ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+                        <motion.div
+                          initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ type: 'spring', bounce: 0.4, duration: 0.35 }}
-                          className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-semibold tabular-nums text-white"
+                          exit={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+                          transition={{ type: 'spring', bounce: 0.3, duration: 0.3 }}
+                          className="absolute -right-1 -top-1.5 flex h-6 items-center overflow-hidden rounded-full bg-red text-[11px] font-semibold tabular-nums text-white shadow-[0_0_0_2px_#fff]"
                         >
-                          ×{c}
-                        </motion.span>
+                          <button type="button" onClick={() => unfeedFood(f)} aria-label={`Treu una ${FOOD[f].label.toLowerCase()}`} className="grid h-6 w-6 place-items-center text-[14px] leading-none hover:bg-black/15 active:bg-black/25">
+                            −
+                          </button>
+                          <span className="pr-2">{c}</span>
+                        </motion.div>
                       )}
                     </AnimatePresence>
-                  </button>
+                  </div>
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[11px] text-muted [@media(min-width:1024px)_and_(max-height:740px)]:hidden">{full ? `Màxim ${FOOD_MAX} cops: ja no hi cap res més.` : `De 1 a ${FOOD_MAX} cops.`}</p>
+            <p className="mt-1.5 text-[11px] text-muted short:hidden">{full ? `Màxim ${FOOD_MAX} cops: ja no hi cap res més.` : `De 1 a ${FOOD_MAX} cops.`}</p>
           </Section>
         </div>
 
@@ -393,7 +393,7 @@ export default function Editor() {
   const phaseGift = (
     <>
       {/* Simulador: exactament el que veurà qui el rebi */}
-      <section className="order-1 flex flex-col lg:min-h-0" aria-label="Simulador">
+      <section className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="Simulador">
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="text-[13px] font-medium">
             Així ho veurà qui el rebi <span className="text-muted">· prova-ho</span>
@@ -402,8 +402,8 @@ export default function Editor() {
             ↺ Torna a començar
           </button>
         </div>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] border border-line sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
-          <RecipientStage tio={draft} resetKey={simKey} onOpenGift={() => setSimOpen(true)} className="absolute inset-0 px-3 pb-3 pt-3" />
+        <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
+          <RecipientStage tio={draft} resetKey={simKey} onOpenGift={() => setSimOpen(true)} className="absolute inset-0" />
           <AnimatePresence>
             {simOpen && (
               <motion.div
@@ -425,7 +425,7 @@ export default function Editor() {
       </section>
 
       {/* Tauler del regal */}
-      <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
+      <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
         <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 2 de 2 · El regal</p>
@@ -508,7 +508,7 @@ export default function Editor() {
           key={phase}
           {...slide}
           transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-          className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[minmax(0,1fr)_420px] short:pb-4"
+          className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[420px_minmax(0,1fr)] short:pb-4"
         >
           {phase === 0 ? phaseTio : phaseGift}
         </motion.main>
