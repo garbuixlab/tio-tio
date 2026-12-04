@@ -8,6 +8,7 @@ import { decodeTio } from '../lib/link';
 import type { SharedTio } from '../lib/model';
 import { Header, HowTo } from '../components/ui';
 import { GiftPaper, RecipientStage } from './Recipient';
+import Splash, { splashSeen } from '../components/Splash';
 
 /** Regal obert a pantalla completa. */
 function GiftReveal({ tio, onClose }: { tio: SharedTio; onClose: () => void }) {  useEffect(() => {
@@ -46,6 +47,8 @@ export default function Receive() {
   const tio = useMemo(() => decodeTio(hash), [hash]);
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState(false);
+  const scope = 't' + hash.slice(1, 25);
+  const [splash, setSplash] = useState(() => !splashSeen(scope));
 
   if (!tio)
     return (
@@ -74,6 +77,7 @@ export default function Receive() {
       </main>
       <AnimatePresence>{open && <GiftReveal tio={tio} onClose={() => setOpen(false)} />}</AnimatePresence>
       <HowTo open={help} onClose={() => setHelp(false)} />
+      <Splash open={splash} onClose={() => setSplash(false)} cta="Fes cagar el tió" scope={scope} />
     </div>
   );
 }

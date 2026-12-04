@@ -22,6 +22,7 @@ import plusSvg from 'pixelarticons/svg/plus.svg?raw';
 import minusSvg from 'pixelarticons/svg/minus.svg?raw';
 import { Header, Sheet } from '../components/ui';
 import Welcome, { welcomeSeen } from '../components/Welcome';
+import Splash, { splashSeen } from '../components/Splash';
 import { GiftPaper, RecipientStage } from './Recipient';
 
 const STEPS = ['El teu tió', 'El regal'] as const;
@@ -113,6 +114,7 @@ export default function Editor() {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<0 | 1>(0);
   const [help, setHelp] = useState(() => !welcomeSeen());
+  const [splash, setSplash] = useState(() => !splashSeen('crea'));
   const [share, setShare] = useState(false);
   const [says, setSays] = useState('Avui em portaré bé!');
   const [hitKey, setHitKey] = useState(0);
@@ -454,6 +456,7 @@ export default function Editor() {
       </main>
 
       <Welcome open={help} onClose={() => setHelp(false)} />
+      <Splash open={splash} onClose={() => setSplash(false)} cta="Fes el teu tió" scope="crea" />
       <Sheet open={share} onClose={() => setShare(false)} title="Comparteix el tió">
         <p className="mb-3 text-[14px] leading-snug text-muted">
           Envia aquest enllaç a qui vulguis. Haurà de fer <b className="font-medium text-ink">{hits} {hits === 1 ? 'cop' : 'cops'}</b> perquè el tió cagui el regal.
