@@ -1,24 +1,26 @@
 /** @type {import('tailwindcss').Config} */
-// Paleta del wireframe «Tió, tió!»: paper, tinta, vermell, verd i mostassa.
+// Disseny net: blanc, negre i un sol accent vermell (esbós «El Tió de Nadal»).
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        paper: '#F3EFE3',
-        card: '#FFFDF5',
-        ink: '#1E1E1A',
-        muted: '#7C786C',
-        line: '#D9D3C2',
-        red: { DEFAULT: '#B5362C', soft: '#F6DCD6' },
-        pine: { DEFAULT: '#5B7A4E', soft: '#E3EADB' },
-        mustard: '#D9B26A',
+        paper: '#FFFFFF',
+        card: '#FFFFFF',
+        ink: '#111111',
+        muted: '#8A8A8A',
+        line: '#E5E5E5',
+        soft: '#F3F3F3',
+        red: { DEFAULT: '#FF2A1F', soft: '#FFF1F0' },
+        pine: { DEFAULT: '#1FA02A', soft: '#EAF6EB' },
       },
       screens: {
         // Pantalles d'escriptori baixes: compacta el que no cap sense scroll.
-        short: { raw: '(min-width: 1024px) and (max-height: 860px)' },
+        short: { raw: '(min-width: 1024px) and (max-height: 820px)' },
       },
       fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Silkscreen', 'ui-monospace', 'monospace'],
         pixel: ['"Pixelify Sans"', 'ui-monospace', 'monospace'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },

@@ -8,16 +8,17 @@ export interface EditorState extends TioLook {
   ate: Food[];
   url: string;
   image: string;
+  code: string;
   message: string;
 }
 
-const INITIAL: EditorState = { ...DEFAULT_LOOK, ate: [], url: '', image: '', message: '' };
+const INITIAL: EditorState = { ...DEFAULT_LOOK, ate: [], url: '', image: '', code: '', message: '' };
 
 type Action =
   | { type: 'look'; patch: Partial<TioLook> }
   | { type: 'resetLook' }
   | { type: 'feed'; food: Food }
-  | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'image' | 'message'>> };
+  | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'image' | 'code' | 'message'>> };
 
 function reducer(s: EditorState, a: Action): EditorState {
   switch (a.type) {

@@ -7,9 +7,9 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  @apply bg-paper font-mono text-ink antialiased;
+  @apply bg-paper font-sans text-ink antialiased;
 }
 :focus-visible {
-  outline: 2px solid #b5362c;
+  outline: 2px solid #ff2a1f;
   outline-offset: 2px;
 }

@@ -1,77 +1,46 @@
-/* Peces comunes de la interfície (estil del wireframe: paper, vora de tinta, títols en píxels). */
+/* Peces comunes (disseny net: blanc, negre i accent vermell). */
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-
-export function Logo() {
-  return (
-    <a href="/" className="flex items-center gap-3 text-card">
-      <svg viewBox="0 0 9 9" width="22" height="22" shapeRendering="crispEdges" aria-hidden>
-        <path fill="currentColor" d="M4 0h1v9H4zM0 4h9v1H0zM1 1h1v1H1zM7 1h1v1H7zM1 7h1v1H1zM7 7h1v1H7zM2 2h1v1H2zM6 2h1v1H6zM2 6h1v1H2zM6 6h1v1H6z" />
-      </svg>
-      <span className="font-pixel text-[26px] leading-none">Tió, tió!</span>
-      <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-card/60 sm:inline">/ Nadal en píxels</span>
-    </a>
-  );
-}
 
 const STEPS = ['Crea', 'Comparteix', 'Fes-lo cagar'] as const;
 
 export function Header({ step, onStep, onHelp }: { step?: 0 | 1 | 2; onStep?: (i: 0 | 1 | 2) => void; onHelp: () => void }) {
   return (
-    <header className="sticky top-0 z-30 bg-[#1F1F1C] pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6">
-        <Logo />
-        {step !== undefined && (
-          <nav aria-label="Passos" className="hidden items-center gap-7 font-mono text-[13px] uppercase tracking-[0.06em] md:flex">
-            {STEPS.map((s, i) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => onStep?.(i as 0 | 1 | 2)}
-                aria-current={step === i ? 'step' : undefined}
-                className={`flex h-11 items-center gap-2 transition-colors ${step === i ? 'text-mustard' : 'text-card/55 hover:text-card'}`}
-              >
-                <span>0{i + 1}</span>
-                <span>{s}</span>
-              </button>
-            ))}
-          </nav>
-        )}
-        <button
-          type="button"
-          onClick={onHelp}
-          className="h-10 shrink-0 border border-card/40 px-3 font-mono text-[12px] text-card transition-colors hover:bg-card/10 active:scale-[0.97]"
-        >
-          Com es juga?
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5">
+      <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px]">
+        El tió de Nadal
+      </a>
+      <nav aria-label="Passos" className="flex items-center gap-1 text-[12px] sm:gap-5">
+        {step !== undefined &&
+          STEPS.map((s, i) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onStep?.(i as 0 | 1 | 2)}
+              aria-current={step === i ? 'step' : undefined}
+              className={`hidden h-10 items-center gap-1.5 px-1 transition-colors md:flex ${step === i ? 'font-medium text-ink' : 'text-muted hover:text-ink'}`}
+            >
+              <span>0{i + 1}</span>
+              <span>{s}</span>
+            </button>
+          ))}
+        <button type="button" onClick={onHelp} className="flex h-10 items-center gap-1 px-1 text-ink hover:text-red sm:ml-4">
+          Com es juga? <span aria-hidden>↗</span>
         </button>
-      </div>
+      </nav>
     </header>
   );
 }
 
-export function Panel({ title, className = '', children, aside }: { title?: ReactNode; className?: string; children: ReactNode; aside?: ReactNode }) {
-  return (
-    <section className={`border-2 border-ink bg-card p-4 sm:p-5 ${className}`}>
-      {title && (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="font-pixel text-[22px] leading-tight text-ink">{title}</h2>
-          {aside}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
 export const Label = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => (
-  <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+  <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em] text-ink/70">
     <span>{children}</span>
-    {aside}
+    {aside && <span className="text-muted">{aside}</span>}
   </div>
 );
 
-/** Full modal: enfosqueix el fons per centrar l'atenció (apple-design §12) i entra amb spring. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** Full modal: enfosqueix el fons (apple-design §12) i entra amb spring; al mòbil, des de baix. */
+export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (!open) return;
@@ -83,7 +52,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -97,11 +66,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             animate={{ y: 0, opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
             transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-            className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto border-2 border-ink bg-card p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-6"
+            className={`max-h-[90dvh] w-full overflow-y-auto bg-white p-6 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_20px_60px_rgb(0_0_0/0.18)] ${wide ? 'max-w-[640px]' : 'max-w-[480px]'}`}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 className="font-pixel text-[24px] leading-tight">{title}</h2>
-              <button type="button" aria-label="Tanca" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center text-[20px] text-muted hover:text-ink">
+              <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>
+              <button type="button" aria-label="Tanca" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center text-[22px] text-muted hover:text-ink">
                 ×
               </button>
             </div>
@@ -115,33 +84,24 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
   const steps = [
-    ['Crea', 'Tria el racó i la manta, i atipa el tió fins que tingui la panxa plena.'],
-    ['Amaga-hi una sorpresa', "Un enllaç (unes entrades, un pla…), una imatge i un missatge per a qui tu vulguis."],
-    ['Comparteix', "Envia l'enllaç. El regal queda amagat fins al primer cop de pal."],
-    ['Fes-lo cagar', 'Qui el rebi li dona uns bons cops de pal… i caga tió!'],
+    ['Crea', 'Tria el racó i la manta, i dona-li menjar fins que tingui la panxa plena.'],
+    ['Prepara el regal', 'Un enllaç (unes entrades, un pla…), un codi, una imatge i un missatge.'],
+    ['Comparteix', "Envia l'enllaç. El regal queda amagat fins que el tió el caga."],
+    ['Fes-lo cagar', 'Qui el rebi li dona cops de pal, el tió caga el regal… i el pot obrir.'],
   ];
   return (
     <Sheet open={open} onClose={onClose} title="Com es juga?">
       <ol className="flex flex-col gap-4">
         {steps.map(([t, d], i) => (
           <li key={t} className="flex gap-3">
-            <span className="font-pixel text-[20px] leading-6 text-red">0{i + 1}</span>
+            <span className="font-display text-[18px] leading-6 text-red">0{i + 1}</span>
             <span>
-              <span className="block font-mono text-[14px] font-medium text-ink">{t}</span>
-              <span className="block font-mono text-[13px] leading-snug text-muted">{d}</span>
+              <span className="block text-[15px] font-medium">{t}</span>
+              <span className="block text-[14px] leading-snug text-muted">{d}</span>
             </span>
           </li>
         ))}
       </ol>
     </Sheet>
-  );
-}
-
-export function Footer() {
-  return (
-    <footer className="flex w-full shrink-0 flex-col gap-2 px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-8 lg:pb-3 lg:pt-3 font-mono text-[11px] uppercase tracking-[0.06em] text-muted sm:flex-row sm:justify-between sm:px-6">
-      <span>Fet amb il·lusió, neules i uns quants píxels.</span>
-      <span className="normal-case tracking-normal">Una tradició de sempre. Una sorpresa ben teva.</span>
-    </footer>
   );
 }
