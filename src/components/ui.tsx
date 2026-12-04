@@ -9,8 +9,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
  */
 export function Header({ steps = [], step, reach = 0, onStep, onHelp }: { steps?: readonly string[]; step?: number; reach?: number; onStep?: (i: number) => void; onHelp: () => void }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5">
-      <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px]">
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5 xshort:pb-2 xshort:pt-3">
+      <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px] xshort:text-[30px]">
         El tió de Nadal
       </a>
       <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:gap-6">

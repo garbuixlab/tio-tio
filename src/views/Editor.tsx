@@ -69,7 +69,7 @@ function Choice({ on, onClick, label, children }: { on: boolean; onClick: () => 
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex h-11 items-center gap-2.5 rounded-[12px] border-2 p-1 pr-2.5 text-left text-[13px] transition-[transform,border-color,background-color] duration-100 active:scale-[0.97] short:h-9 ${on ? 'border-ink bg-white font-medium' : 'border-transparent bg-soft hover:border-line'}`}
+      className={`flex h-11 items-center gap-2.5 rounded-[12px] border-2 p-1 pr-2.5 text-left text-[13px] transition-[transform,border-color,background-color] duration-100 active:scale-[0.97] short:h-9 xshort:h-8 ${on ? 'border-ink bg-white font-medium' : 'border-transparent bg-soft hover:border-line'}`}
     >
       <span className="aspect-square h-full shrink-0 overflow-hidden rounded-[8px] border border-black/10">{children}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -79,10 +79,10 @@ function Choice({ on, onClick, label, children }: { on: boolean; onClick: () => 
 }
 
 /** Secció numerada del tauler. */
-function Section({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
+function Section({ n, title, hint, children, grow = false }: { n: number; title: string; hint?: ReactNode; children: ReactNode; grow?: boolean }) {
   return (
-    <section className="border-t border-line pt-4 short:pt-3">
-      <div className="mb-2.5 flex items-baseline gap-2.5 short:mb-2">
+    <section className={`border-t border-line pt-4 short:pt-3 xshort:pt-2 ${grow ? 'flex flex-col lg:min-h-0 lg:flex-1' : ''}`}>
+      <div className="mb-2.5 flex items-baseline gap-2.5 short:mb-2 xshort:mb-1.5">
         <span className="text-[13px] font-semibold tabular-nums text-red">{n}</span>
         <h3 className="text-[15px] font-semibold">{title}</h3>
         {hint && <span className="ml-auto text-[12px] text-muted">{hint}</span>}
@@ -223,7 +223,7 @@ export default function Editor() {
 
       {/* Tauler */}
       <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
-        <motion.div {...fade} className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
+        <motion.div {...fade} className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3 xshort:gap-2">
           <div className="short:hidden">
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 1 de 2 · El teu tió</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:mt-1 short:text-[20px] [@media(min-width:1024px)_and_(max-height:740px)]:hidden">Fes-lo a la teva manera.</h2>
@@ -258,7 +258,7 @@ export default function Editor() {
                   role="radio"
                   aria-checked={s.mode === m}
                   onClick={() => dispatch({ type: 'look', patch: { mode: m } })}
-                  className={`rounded-[14px] border-2 p-3 text-left transition-[transform,border-color,background-color] duration-100 active:scale-[0.98] short:p-2.5 ${s.mode === m ? 'border-ink bg-white' : 'border-transparent bg-soft hover:border-line'}`}
+                  className={`rounded-[14px] border-2 p-3 text-left transition-[transform,border-color,background-color] duration-100 active:scale-[0.98] short:p-2.5 xshort:px-2.5 xshort:py-1.5 ${s.mode === m ? 'border-ink bg-white' : 'border-transparent bg-soft hover:border-line'}`}
                 >
                   <span className="flex items-center justify-between text-[14px] font-semibold">
                     {MODE_INFO[m].label}
@@ -272,9 +272,9 @@ export default function Editor() {
 
           <Section n={4} title="Menjar" hint={n > 0 && <button type="button" onClick={undo} className="h-7 rounded-full px-2 hover:bg-soft hover:text-ink active:scale-[0.96]">↶ Desfés</button>}>
             {/* Què vol dir el menjar, dit clar: cada aliment = un cop */}
-            <div className="mb-2.5 flex items-center gap-4 rounded-[14px] bg-soft p-3.5 short:p-2.5">
+            <div className="mb-2.5 flex items-center gap-4 rounded-[14px] bg-soft p-3.5 short:p-2.5 xshort:py-1.5">
               <span className="flex items-baseline gap-1.5">
-                <motion.span key={hits} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.5, duration: 0.35 }} className="font-pixel text-[34px] leading-none tabular-nums short:text-[28px]">
+                <motion.span key={hits} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.5, duration: 0.35 }} className="text-[32px] font-semibold leading-none tracking-[-0.02em] tabular-nums short:text-[26px] xshort:text-[22px]">
                   {n}
                 </motion.span>
                 <span className="text-[13px] font-medium">{n === 1 ? 'cop' : 'cops'}</span>
@@ -293,9 +293,9 @@ export default function Editor() {
                       disabled={full}
                       onClick={() => feed(f)}
                       title={full ? 'No hi cap res més' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
-                      className="flex flex-1 flex-col items-center justify-center gap-1 px-0.5 pb-1 pt-2.5 transition-transform duration-100 ease-out active:scale-[0.96] disabled:cursor-not-allowed short:pt-2"
+                      className="flex flex-1 flex-col items-center justify-center gap-1 px-0.5 pb-1 pt-2.5 xshort:pt-1.5 transition-transform duration-100 ease-out active:scale-[0.96] disabled:cursor-not-allowed short:pt-2"
                     >
-                      <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7" shapeRendering="crispEdges" aria-hidden>
+                      <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7 xshort:h-6 xshort:w-6" shapeRendering="crispEdges" aria-hidden>
                         <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
                       </svg>
                       <span className="text-center text-[11px] font-medium leading-tight">{FOOD[f].label}</span>
@@ -319,7 +319,7 @@ export default function Editor() {
           </Section>
         </motion.div>
 
-        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
+        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3 xshort:mt-2 xshort:pt-2">
           <button
             type="button"
             disabled={n === 0}
@@ -328,7 +328,7 @@ export default function Editor() {
           >
             Següent: el regal <span aria-hidden>→</span>
           </button>
-          <p className="mt-2 text-[11px] text-muted">{n === 0 ? 'Dona-li com a mínim un aliment (un cop).' : `${MODE_INFO[s.mode].label} · ${hits} ${hits === 1 ? 'cop' : 'cops'} per fer-lo cagar.`}</p>
+          <p className="mt-2 text-[11px] text-muted xshort:mt-1 [@media(min-width:1024px)_and_(max-height:700px)]:hidden">{n === 0 ? 'Dona-li com a mínim un aliment (un cop).' : `${MODE_INFO[s.mode].label} · ${hits} ${hits === 1 ? 'cop' : 'cops'} per fer-lo cagar.`}</p>
         </div>
       </aside>
     </>
@@ -372,8 +372,8 @@ export default function Editor() {
 
       {/* Tauler del regal */}
       <aside className="order-2 flex flex-col lg:order-1 lg:min-h-0">
-        <motion.div {...fade} className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-          <div>
+        <motion.div {...fade} className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3 xshort:gap-2">
+          <div className="short:hidden">
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 2 de 2 · El regal</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
             <p className="mt-1.5 text-[13px] leading-snug text-muted">Unes paraules i, si vols, unes fotos. El tió ho guardarà fins a l’últim cop.</p>
@@ -383,20 +383,20 @@ export default function Editor() {
             <input value={s.title ?? ''} maxLength={TITLE_MAX} onChange={(e) => dispatch({ type: 'gift', patch: { title: e.target.value } })} placeholder={DEFAULT_TITLE} className={input.replace("font-mono text-[12px]", "text-[14px]")} />
           </Section>
 
-          <Section n={2} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
+          <Section n={2} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`} grow>
             <textarea
               value={s.message}
               onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
               maxLength={MESSAGE_MAX}
               placeholder={'Aquest Nadal, el millor regal és seguir fent plans amb tu.'}
-              className="h-48 w-full resize-none rounded-[10px] border border-line bg-white p-3 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-36"
+              className="h-48 w-full resize-none lg:h-auto lg:min-h-[88px] lg:flex-1 rounded-[10px] border border-line bg-white p-3 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink "
             />
           </Section>
 
           <Section n={3} title="Imatges" hint={`${s.images.length} / ${IMAGES_MAX}`}>
             <div className="grid grid-cols-3 gap-2" onDragOver={(e) => (e.preventDefault(), setDragOver(true))} onDragLeave={() => setDragOver(false)} onDrop={onDrop}>
               {s.images.map((src, i) => (
-                <div key={i} className="group relative aspect-square overflow-hidden rounded-[12px] bg-soft">
+                <div key={i} className="group relative aspect-square overflow-hidden rounded-[12px] bg-soft short:aspect-auto short:h-20 xshort:h-16">
                   <img src={src} alt={`Imatge ${i + 1}`} className="h-full w-full object-cover" />
                   <button
                     type="button"
@@ -412,7 +412,7 @@ export default function Editor() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed text-center transition-colors ${dragOver ? 'border-red bg-red-soft' : 'border-line bg-soft hover:border-ink/40'}`}
+                  className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed short:aspect-auto short:h-20 xshort:h-16 text-center transition-colors ${dragOver ? 'border-red bg-red-soft' : 'border-line bg-soft hover:border-ink/40'}`}
                 >
                   <span className="text-[20px] leading-none">+</span>
                   <span className="px-1 text-[11px] leading-tight text-muted">Puja o arrossega</span>
@@ -424,7 +424,7 @@ export default function Editor() {
           </Section>
         </motion.div>
 
-        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
+        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3 xshort:mt-2 xshort:pt-2">
           <div className="flex gap-2">
             <button type="button" onClick={() => go(0)} className="h-12 shrink-0 rounded-[14px] bg-soft px-4 text-[14px] font-medium transition-transform active:scale-[0.98]">
               ← El tió
@@ -438,7 +438,7 @@ export default function Editor() {
               Crea l’enllaç <span aria-hidden>↗</span>
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi un títol, un missatge o una imatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
+          <p className="mt-2 text-[11px] text-muted xshort:mt-1">{!hasGift ? 'Afegeix-hi un títol, un missatge o una imatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
         </div>
       </aside>
     </>

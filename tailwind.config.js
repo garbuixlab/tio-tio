@@ -17,6 +17,7 @@ export default {
       screens: {
         // Pantalles d'escriptori baixes: compacta el que no cap sense scroll.
         short: { raw: '(min-width: 1024px) and (max-height: 820px)' },
+        xshort: { raw: '(min-width: 1024px) and (max-height: 780px)' },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
