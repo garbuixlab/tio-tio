@@ -3,31 +3,57 @@ import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 
-/** Capçalera: títol, passos (si n'hi ha) i «Com es juga?». */
-export function Header({ steps = [], step, onStep, onHelp }: { steps?: readonly string[]; step?: number; onStep?: (i: number) => void; onHelp: () => void }) {
+/**
+ * Capçalera: títol, passos (si n'hi ha) i «Com es juga?».
+ * Passos: indicador seqüencial sempre visible (també al mòbil): fet ✓ · actual (vermell) · pendent; «Pas n de N».
+ */
+export function Header({ steps = [], step, reach = 0, onStep, onHelp }: { steps?: readonly string[]; step?: number; reach?: number; onStep?: (i: number) => void; onHelp: () => void }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5">
       <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px]">
         El tió de Nadal
       </a>
-      <nav aria-label="Passos" className="flex items-center gap-1 text-[12px] sm:gap-5">
-        {step !== undefined &&
-          steps.map((s, i) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => onStep?.(i)}
-              aria-current={step === i ? 'step' : undefined}
-              className={`hidden h-10 items-center gap-1.5 px-1 transition-colors md:flex ${step === i ? 'font-medium text-ink' : 'text-muted hover:text-ink'}`}
-            >
-              <span>0{i + 1}</span>
-              <span>{s}</span>
-            </button>
-          ))}
-        <button type="button" onClick={onHelp} className="flex h-10 items-center gap-1 px-1 text-ink hover:text-red sm:ml-4">
+      <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:gap-6">
+        {step !== undefined && steps.length > 0 && (
+          <nav aria-label={`Pas ${step + 1} de ${steps.length}`}>
+            <ol className="flex items-center">
+              {steps.map((s, i) => {
+                const done = i < step;
+                const now = i === step;
+                const can = i <= Math.max(reach, step);
+                return (
+                  <li key={s} className="flex items-center">
+                    {i > 0 && (
+                      <span className="mx-1.5 h-[2px] w-6 overflow-hidden rounded-full bg-line sm:w-10" aria-hidden>
+                        <span className={`block h-full bg-ink transition-transform duration-300 ease-out ${done || now ? 'translate-x-0' : '-translate-x-full'}`} />
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={!can}
+                      onClick={() => onStep?.(i)}
+                      aria-current={now ? 'step' : undefined}
+                      className="group flex h-10 items-center gap-2 rounded-full pr-2 text-[13px] transition-transform duration-100 active:scale-[0.97] disabled:cursor-not-allowed"
+                    >
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-colors ${
+                          now ? 'bg-red text-white' : done ? 'bg-ink text-white' : 'border-2 border-line text-muted'
+                        }`}
+                      >
+                        {done ? '✓' : i + 1}
+                      </span>
+                      <span className={`${now ? 'font-semibold text-ink' : done ? 'text-ink group-hover:underline' : 'text-muted'} ${now ? '' : 'hidden sm:inline'}`}>{s}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
+        <button type="button" onClick={onHelp} className="ml-auto flex h-10 items-center gap-1 px-1 text-[12px] text-ink hover:text-red">
           Com es juga? <span aria-hidden>↗</span>
         </button>
-      </nav>
+      </div>
     </header>
   );
 }
@@ -85,7 +111,7 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
 export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
   const steps = [
     ['El teu tió', 'Tria l’escenari, la manta i el caràcter. Cada aliment que li donis és un cop que haurà de fer qui el rebi.'],
-    ['El regal', 'Un enllaç (unes entrades, un pla…), imatges, un codi i un missatge. Pots provar-ho abans d’enviar-ho.'],
+    ['El regal', 'Un enllaç (unes entrades, un pla…), imatges i un missatge. Pots provar-ho abans d’enviar-ho.'],
     ['Comparteix', "Envia l'enllaç. El regal queda amagat fins que el tió el caga."],
     ['Fes-lo cagar', 'Qui el rebi li dona cops de pal fins que caga el regal… i el pot obrir.'],
   ];

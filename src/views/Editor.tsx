@@ -1,7 +1,7 @@
 /*
  * Editor en dues fases (seqüencial):
  *   01 El teu tió — escenari, manta, caràcter (tranquil/actiu) i menjar (= cops que caldran; també la felicitat).
- *   02 El regal   — enllaç, imatges, codi i missatge, amb un simulador del que veurà qui el rebi.
+ *   02 El regal   — enllaç, imatges i missatge, amb un simulador del que veurà qui el rebi.
  * Escriptori: tot a la vista (sense scroll de pàgina); el tauler de la dreta es desplaça per dins i el botó queda fix a baix.
  */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -9,10 +9,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEditor } from '../lib/editor';
 import { linkFor, safeUrl } from '../lib/link';
 import { shrinkImage } from '../lib/image';
-import { CODE_MAX, FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
+import { FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
 import Scene from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
-import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
+import { CAVA, LLET, MANDARINA, NEULES, TIO_FILL, TIO_IDLE, TORRO, type Sprite } from '../pixel/sprites';
+import { PATTERNS } from '../pixel/tio';
 import { Header, HowTo, Label, Sheet } from '../components/ui';
 import { GiftPaper, RecipientStage } from './Recipient';
 
@@ -63,13 +64,17 @@ function SceneThumb({ id }: { id: SceneId }) {
   );
 }
 
-/** Mostra de l'estampat (blanc i negre). */
-const SWATCH: Record<string, string> = {
-  diagonals: 'repeating-linear-gradient(135deg, #111 0 4px, #fff 4px 10px)',
-  rectes: 'repeating-linear-gradient(180deg, #111 0 3px, #fff 3px 8px)',
-  punts: 'radial-gradient(circle, #111 1.6px, transparent 2px) 0 0 / 8px 8px, radial-gradient(circle, #111 1.6px, transparent 2px) 4px 4px / 8px 8px, #fff',
-  quadres: 'repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 8px), repeating-linear-gradient(180deg, #111 0 2px, #fff 2px 8px)',
-};
+/** Miniatura del tió amb la manta, tal com surt a l'escena (el dibuix original, sense retocs). */
+const TioThumb = ({ manta }: { manta: keyof typeof PATTERNS }) => (
+  <span className="grid aspect-[5/4] w-full place-items-center rounded-[8px] bg-[#D9D9D9]">
+    <svg viewBox="-3 -3 76 58" shapeRendering="crispEdges" className="w-[86%]" aria-hidden>
+      <Pix sprite={TIO_FILL} color="#FFFFFF" />
+      <Pix sprite={PATTERNS[manta]} color="#111111" />
+      <Pix sprite={TIO_IDLE} color="#111111" />
+      <rect x="-3" y="52" width="76" height="2" fill="#111111" />
+    </svg>
+  </span>
+);
 
 /** Opció seleccionable amb vora interna (no es retalla). */
 function Choice({ on, onClick, label, children, className = '' }: { on: boolean; onClick: () => void; label: string; children: ReactNode; className?: string }) {
@@ -91,7 +96,7 @@ function Section({ n, title, hint, children }: { n: number; title: string; hint?
   return (
     <section className="border-t border-line pt-4 short:pt-3">
       <div className="mb-2.5 flex items-baseline gap-2.5 short:mb-2">
-        <span className="font-pixel text-[14px] tabular-nums text-red">{n}</span>
+        <span className="text-[13px] font-semibold tabular-nums text-red">{n}</span>
         <h3 className="text-[15px] font-semibold">{title}</h3>
         {hint && <span className="ml-auto text-[12px] text-muted">{hint}</span>}
       </div>
@@ -166,12 +171,11 @@ export default function Editor() {
   const full = n >= FOOD_MAX;
   const look = { scene: s.scene, manta: s.manta, mode: s.mode };
   const url = safeUrl(s.url);
-  const code = s.code.trim();
   const urlError = s.url.trim() !== '' && !url;
-  const hasGift = !!(url || s.images.length || code || s.message.trim());
+  const hasGift = !!(url || s.images.length || s.message.trim());
   const ready = n > 0 && hasGift && !urlError;
 
-  const draft: SharedTio = { ...look, ate: s.ate, gift: { url, images: s.images, code: code || undefined, message: s.message.trim() } };
+  const draft: SharedTio = { ...look, ate: s.ate, gift: { url, images: s.images, message: s.message.trim() } };
   const link = useMemo(() => (ready ? linkFor(draft) : ''), [ready, JSON.stringify(draft)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (p: 0 | 1) => {
@@ -265,7 +269,7 @@ export default function Editor() {
       <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
         <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">01 / El teu tió</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 1 de 2 · El teu tió</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:mt-1 short:text-[20px] [@media(min-width:1024px)_and_(max-height:740px)]:hidden">Fes-lo a la teva manera.</h2>
           </div>
 
@@ -287,7 +291,11 @@ export default function Editor() {
             <div className="grid grid-cols-4 gap-1.5">
               {MANTES.map((m, i) => (
                 <Choice key={m.id} on={s.manta === i} label={m.label} onClick={() => dispatch({ type: 'look', patch: { manta: i } })}>
-                  <span className="block h-8 w-full rounded-[4px] short:h-6" style={{ background: SWATCH[m.id] }} />
+                  <TioThumb manta={m.id} />
+                  <span className="mt-1 flex items-center justify-between px-0.5 text-[12px] short:hidden">
+                    {m.label}
+                    {s.manta === i && <span className="text-pine">✓</span>}
+                  </span>
                 </Choice>
               ))}
             </div>
@@ -420,7 +428,7 @@ export default function Editor() {
       <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
         <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">02 / El regal</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 2 de 2 · El regal</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
             <p className="mt-1.5 text-[13px] leading-snug text-muted">Una entrada, un val o aquell pla pendent. El tió el guardarà fins a l’últim cop.</p>
           </div>
@@ -460,11 +468,7 @@ export default function Editor() {
             <p className="mt-1.5 text-[11px] text-muted">{imgError || 'PNG o JPG. Es redueixen i viatgen dins l’enllaç.'}</p>
           </Section>
 
-          <Section n={3} title="Codi" hint="opcional">
-            <input value={s.code} maxLength={CODE_MAX} onChange={(e) => dispatch({ type: 'gift', patch: { code: e.target.value } })} placeholder="NADAL-2026" className={input} />
-          </Section>
-
-          <Section n={4} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
+          <Section n={3} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
             <textarea
               value={s.message}
               onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
@@ -489,7 +493,7 @@ export default function Editor() {
               Crea l’enllaç <span aria-hidden>↗</span>
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi alguna cosa: un enllaç, una imatge, un codi o un missatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
+          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi alguna cosa: un enllaç, una imatge o un missatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
         </div>
       </aside>
     </>
@@ -497,7 +501,7 @@ export default function Editor() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
-      <Header steps={STEPS} step={phase} onStep={(i) => (i === 1 ? n > 0 && go(1) : go(0))} onHelp={() => setHelp(true)} />
+      <Header steps={STEPS} step={phase} reach={n > 0 ? 1 : 0} onStep={(i) => go(i as 0 | 1)} onHelp={() => setHelp(true)} />
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.main

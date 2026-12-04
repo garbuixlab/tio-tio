@@ -1,7 +1,7 @@
 /*
  * Experiència de qui rep el tió, reutilitzable: la pàgina /t i el simulador de l'editor fan servir el mateix.
  *  - RecipientStage: el tió amb cops (tants com aliments; l'actiu s'ha d'encertar), el regal que cau i «Toca el regal!».
- *  - GiftPaper: el regal obert (esbós): capsa oberta i paper amb el missatge, les imatges, el codi i l'enllaç.
+ *  - GiftPaper: el regal obert (esbós): capsa oberta i paper amb el missatge, les imatges i l'enllaç.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -100,8 +100,6 @@ function PixelButton({ children, onClick, href }: { children: ReactNode; onClick
  */
 export function GiftPaper({ gift }: { gift: SharedTio['gift'] }) {
   const reduce = useReducedMotion();
-  const [showCode, setShowCode] = useState(false);
-  const [copied, setCopied] = useState(false);
   const g = gift;
   return (
     <div className="flex flex-col items-center justify-center gap-[calc(var(--u)*4)] sm:flex-row sm:items-end">
@@ -134,36 +132,7 @@ export function GiftPaper({ gift }: { gift: SharedTio['gift'] }) {
             </div>
           )}
           <div className="mt-[calc(var(--u)*4)] flex w-full flex-col items-center gap-[calc(var(--u)*1.5)]">
-            {g.code &&
-              (showCode ? (
-                <>
-                  <motion.span
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: 'spring', bounce: 0.3, duration: 0.35 }}
-                    className="w-full break-all border-[length:calc(var(--u)*0.6)] border-dashed border-ink px-3 py-[calc(var(--u)*1.5)] font-pixel text-[calc(var(--u)*3)] tracking-[0.06em]"
-                  >
-                    {g.code}
-                  </motion.span>
-                  <button
-                    type="button"
-                    onClick={() => navigator.clipboard?.writeText(g.code!).then(() => (setCopied(true), window.setTimeout(() => setCopied(false), 1600)))}
-                    className="h-10 font-pixel text-[calc(var(--u)*2.2)] text-muted hover:text-ink"
-                  >
-                    {copied ? 'Copiat ✓' : 'Copia el codi'}
-                  </button>
-                </>
-              ) : (
-                <PixelButton onClick={() => setShowCode(true)}>Mostra el codi</PixelButton>
-              ))}
-            {g.url &&
-              (g.code ? (
-                <a href={g.url} target="_blank" rel="noopener noreferrer" className="h-10 font-pixel text-[calc(var(--u)*2.3)] uppercase text-ink underline underline-offset-4 hover:text-red">
-                  Obre el regal ↗
-                </a>
-              ) : (
-                <PixelButton href={g.url}>Obre el regal ↗</PixelButton>
-              ))}
+            {g.url && <PixelButton href={g.url}>Obre el regal ↗</PixelButton>}
           </div>
         </div>
         {/* Rotllo de baix: sobresurt per l'esquerra, cantonades esglaonades i el plec negre a la dreta */}

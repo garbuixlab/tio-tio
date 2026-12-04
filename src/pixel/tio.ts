@@ -1,17 +1,14 @@
 /* Peces del tió compartides entre l'escena i el joc. */
 import type { MantaId } from '../lib/model';
-import { TIO_IDLE, TIO_LOG, TIO_STRIPES, type Sprite } from './sprites';
+import { TIO_IDLE, TIO_STRIPES, type Sprite } from './sprites';
+import { MANTA_ESCOCES, MANTA_PUNTS, MANTA_QUADRES } from './mantes';
 
-/**
- * Estampats de la manta, generats dins la forma de la manta del dibuix (TIO_LOG), amb línies de 2 px
- * com el contorn: diagonals (les originals), rectes, punts i quadres.
- */
-const pattern = (test: (x: number, y: number) => boolean): Sprite => TIO_LOG.map((row, y) => [...row].map((c, x) => (c === '#' && test(x, y) ? '#' : '.')).join(''));
+/** Estampats de la manta, tal com estan dibuixats: ratlles (l'original), punts, escocès i quadres. */
 export const PATTERNS: Record<MantaId, Sprite> = {
   diagonals: TIO_STRIPES,
-  rectes: pattern((_, y) => y % 6 < 2),
-  punts: pattern((x, y) => y % 6 < 2 && (x + (Math.floor(y / 6) % 2) * 3) % 6 < 2),
-  quadres: pattern((x, y) => x % 6 < 2 || y % 6 < 2),
+  punts: MANTA_PUNTS,
+  escoces: MANTA_ESCOCES,
+  quadres: MANTA_QUADRES,
 };
 
 

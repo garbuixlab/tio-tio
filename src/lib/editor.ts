@@ -1,6 +1,6 @@
 /** Estat de l'editor (fase 1: el tió · fase 2: el regal), desat al navegador a cada canvi. */
 import { useEffect, useReducer, useState } from 'react';
-import { CODE_MAX, DEFAULT_LOOK, FOOD_MAX, IMAGES_MAX, MESSAGE_MAX, type Food, type TioLook } from './model';
+import { DEFAULT_LOOK, FOOD_MAX, IMAGES_MAX, MESSAGE_MAX, type Food, type TioLook } from './model';
 
 const KEY = 'tio.editor.v2';
 
@@ -8,18 +8,17 @@ export interface EditorState extends TioLook {
   ate: Food[];
   url: string;
   images: string[];
-  code: string;
   message: string;
 }
 
-const INITIAL: EditorState = { ...DEFAULT_LOOK, ate: [], url: '', images: [], code: '', message: '' };
+const INITIAL: EditorState = { ...DEFAULT_LOOK, ate: [], url: '', images: [], message: '' };
 
 type Action =
   | { type: 'look'; patch: Partial<TioLook> }
   | { type: 'resetLook' }
   | { type: 'feed'; food: Food }
   | { type: 'unfeed' }
-  | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'code' | 'message'>> }
+  | { type: 'gift'; patch: Partial<Pick<EditorState, 'url' | 'message'>> }
   | { type: 'addImage'; src: string }
   | { type: 'removeImage'; index: number };
 
@@ -38,7 +37,6 @@ function reducer(s: EditorState, a: Action): EditorState {
         ...s,
         ...a.patch,
         message: (a.patch.message ?? s.message).slice(0, MESSAGE_MAX),
-        code: (a.patch.code ?? s.code).slice(0, CODE_MAX),
       };
     case 'addImage':
       return s.images.length >= IMAGES_MAX ? s : { ...s, images: [...s.images, a.src] };

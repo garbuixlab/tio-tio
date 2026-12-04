@@ -1,6 +1,6 @@
 /*
  * Qui rep l'enllaç: pica el tió (tants cops com menjar li van donar); a l'últim cop caga el regal.
- * «Toca el regal!» → s'obre el paper amb el missatge, les imatges, el codi i l'enllaç.
+ * «Toca el regal!» → s'obre el paper amb el missatge, les imatges i l'enllaç.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

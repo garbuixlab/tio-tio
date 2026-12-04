@@ -5,9 +5,9 @@ export type Scene = (typeof SCENES)[number];
 
 /** Mantes: estampats en blanc i negre. L'ordre és l'índex que viatja a l'enllaç. */
 export const MANTES = [
-  { id: 'diagonals', label: 'Ratlles diagonals' },
-  { id: 'rectes', label: 'Ratlles rectes' },
+  { id: 'diagonals', label: 'Ratlles' },
   { id: 'punts', label: 'Punts' },
+  { id: 'escoces', label: 'Escocès' },
   { id: 'quadres', label: 'Quadres' },
 ] as const;
 export type MantaId = (typeof MANTES)[number]['id'];
@@ -23,7 +23,6 @@ export type Food = (typeof FOODS)[number];
 export const FOOD_MIN = 1;
 export const FOOD_MAX = 10;
 export const MESSAGE_MAX = 280;
-export const CODE_MAX = 40;
 /** Imatges pujades: es redueixen i viatgen dins l'enllaç (sense servidor). */
 export const IMAGES_MAX = 3;
 export const IMAGE_MAX_SIDE = 320;
@@ -39,7 +38,7 @@ export interface TioLook {
 export interface SharedTio extends TioLook {
   /** Què ha menjat: la quantitat són els cops que caldran. */
   ate: Food[];
-  gift: { url?: string; images: string[]; code?: string; message: string };
+  gift: { url?: string; images: string[]; message: string };
 }
 
 export const DEFAULT_LOOK: TioLook = { scene: 'casa', manta: 0, mode: 'tranquil' };
