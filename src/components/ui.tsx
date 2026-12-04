@@ -2,9 +2,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
-const STEPS = ['Crea', 'Comparteix', 'Fes-lo cagar'] as const;
 
-export function Header({ step, onStep, onHelp }: { step?: 0 | 1 | 2; onStep?: (i: 0 | 1 | 2) => void; onHelp: () => void }) {
+/** Capçalera: títol, passos (si n'hi ha) i «Com es juga?». */
+export function Header({ steps = [], step, onStep, onHelp }: { steps?: readonly string[]; step?: number; onStep?: (i: number) => void; onHelp: () => void }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5">
       <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px]">
@@ -12,11 +12,11 @@ export function Header({ step, onStep, onHelp }: { step?: 0 | 1 | 2; onStep?: (i
       </a>
       <nav aria-label="Passos" className="flex items-center gap-1 text-[12px] sm:gap-5">
         {step !== undefined &&
-          STEPS.map((s, i) => (
+          steps.map((s, i) => (
             <button
               key={s}
               type="button"
-              onClick={() => onStep?.(i as 0 | 1 | 2)}
+              onClick={() => onStep?.(i)}
               aria-current={step === i ? 'step' : undefined}
               className={`hidden h-10 items-center gap-1.5 px-1 transition-colors md:flex ${step === i ? 'font-medium text-ink' : 'text-muted hover:text-ink'}`}
             >
@@ -84,10 +84,10 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
 
 export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
   const steps = [
-    ['Crea', 'Tria el racó i la manta, i dona-li menjar fins que tingui la panxa plena.'],
-    ['Prepara el regal', 'Un enllaç (unes entrades, un pla…), un codi, una imatge i un missatge.'],
+    ['El teu tió', 'Tria l’escenari, la manta i el caràcter. Cada aliment que li donis és un cop que haurà de fer qui el rebi.'],
+    ['El regal', 'Un enllaç (unes entrades, un pla…), imatges, un codi i un missatge. Pots provar-ho abans d’enviar-ho.'],
     ['Comparteix', "Envia l'enllaç. El regal queda amagat fins que el tió el caga."],
-    ['Fes-lo cagar', 'Qui el rebi li dona cops de pal, el tió caga el regal… i el pot obrir.'],
+    ['Fes-lo cagar', 'Qui el rebi li dona cops de pal fins que caga el regal… i el pot obrir.'],
   ];
   return (
     <Sheet open={open} onClose={onClose} title="Com es juga?">

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { MANTES, type MantaId, type TioLook } from '../lib/model';
 import { Pix } from './Pix';
-import { PATTERNS } from './tio';
+import { FACES, PATTERNS } from './tio';
 import {
   AVET_TEST,
   BOLET,
@@ -157,13 +157,13 @@ function Backdrop({ scene, w, ox }: { scene: TioLook['scene']; w: number; ox: nu
   );
 }
 
-function Tio({ look, mood, hit, blink }: { look: TioLook; mood: Mood; hit: boolean; blink: boolean }) {
+function Tio({ look, mood, hit, blink, happy }: { look: TioLook; mood: Mood; hit: boolean; blink: boolean; happy: number }) {
   const m = MANTES[look.manta] ?? MANTES[0];
   // Nit: en negatiu (contorn blanc, interior negre; la manta negra passa a blanca).
   const night = look.scene === 'nit';
   const line = night ? '#FFFFFF' : INK;
   const body = night ? INK : '#FFFFFF';
-  const outline = mood === 'sleep' ? TIO_SLEEP : hit ? TIO_HIT : mood === 'chew' ? TIO_CHEW : blink ? TIO_BLINK : TIO_IDLE;
+  const outline = mood === 'sleep' ? TIO_SLEEP : hit ? TIO_HIT : mood === 'chew' ? TIO_CHEW : blink ? TIO_BLINK : FACES[happy] ?? TIO_IDLE;
   return (
     <g transform={`translate(${TX} ${TY}) scale(${TIO_SCALE})`}>
       <Pix sprite={TIO_FILL} color={body} />
@@ -230,7 +230,10 @@ interface Props {
   mood?: Mood;
   hitKey?: number;
   drops?: Drop[];
-  onHit?: () => void;
+  /** Cop: `true` si ha encertat el tió (l'actiu s'ha d'encertar; el tranquil, sempre). */
+  onHit?: (onTio: boolean) => void;
+  /** Felicitat (0–4): canvia la cara. */
+  happy?: number;
   /** Receptor: tocar el regal que ha caigut. */
   onGift?: () => void;
   /** Marca invisible a la boca del tió (destí del menjar que hi vola). */
@@ -240,7 +243,7 @@ interface Props {
   className?: string;
 }
 
-export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onHit, onGift, mouthRef, children, label, className = '' }: Props) {
+export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onHit, onGift, mouthRef, children, label, className = '', happy = 2 }: Props) {
   const reduce = useReducedMotion();
   const body = useAnimationControls();
   const box = useRef<HTMLDivElement>(null);
@@ -250,6 +253,23 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   const [ptr, setPtr] = useState({ x: 0, y: 0, on: false, touch: false });
   const [strike, setStrike] = useState(0);
   const firstHit = useRef(true);
+  // Tió actiu: es desplaça d'un costat a l'altre (spring) i s'ha d'encertar. Moviment reduït: quiet.
+  const [dx, setDx] = useState(0);
+  const active = look.mode === 'actiu' && !reduce;
+  useEffect(() => {
+    if (!active) return setDx(0);
+    let t = 0;
+    const move = () => {
+      setDx((d) => {
+        let n = Math.round(-9 + Math.random() * 17);
+        if (Math.abs(n - d) < 5) n = d > 0 ? n - 7 : n + 7;
+        return Math.max(-10, Math.min(8, n));
+      });
+      t = window.setTimeout(move, 700 + Math.random() * 700);
+    };
+    t = window.setTimeout(move, 500);
+    return () => window.clearTimeout(t);
+  }, [active]);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -297,11 +317,11 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   const oy = vbH - SCENE_H;
   const px = size.h > 0 ? size.h / vbH : 6;
   const toScreen = (x: number, y: number) => ({ x: (ox + x) * px, y: (oy + y) * px });
-  const tioCenter = toScreen(TX + TIO_W / 2, 0).x;
+  const tioCenter = toScreen(TX + dx + TIO_W / 2, 0).x;
   const night = look.scene === 'nit';
   /** Vora dreta visible, en coordenades del contingut (l'escena pot estar retallada en pantalles estretes). */
   const visibleRight = vbW - ox;
-  const mouth = toScreen(TX + 10, TY + 16);
+  const mouth = toScreen(TX + dx + 10, TY + 16);
 
   const local = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect();
@@ -309,9 +329,12 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   };
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onHit || e.button !== 0) return;
+    const p0 = local(e);
+    const r0 = toScreen(TX + dx, TY);
+    const onTio = look.mode !== 'actiu' || (p0.x >= r0.x - 4 * px && p0.x <= r0.x + (TIO_W + 4) * px && p0.y >= r0.y - 4 * px && p0.y <= r0.y + (TIO_H + 4) * px);
     setPtr({ ...local(e), on: true, touch: e.pointerType !== 'mouse' });
     setStrike((k) => k + 1);
-    onHit();
+    onHit(onTio);
   };
   useEffect(() => {
     if (!ptr.touch || !ptr.on) return;
@@ -336,8 +359,10 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
         <rect x={0} y={-oy} width={vbW} height={oy + 1} fill={look.scene === 'nit' ? INK : '#FFFFFF'} />
         <Backdrop scene={look.scene} w={vbW} ox={ox} />
         <g transform={`translate(${ox} 0)`}>
-          <motion.g animate={body} style={{ originX: 0.5, originY: 1, transformBox: 'fill-box' }}>
-            <Tio look={look} mood={mood} hit={hit} blink={blink} />
+          <motion.g animate={{ x: dx }} transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}>
+            <motion.g animate={body} style={{ originX: 0.5, originY: 1, transformBox: 'fill-box' }}>
+              <Tio look={look} mood={mood} hit={hit} blink={blink} happy={happy} />
+            </motion.g>
           </motion.g>
           <AnimatePresence>
             {drops.map((d) => {

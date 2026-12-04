@@ -1,19 +1,22 @@
 /*
- * 01 Crea (esbós «El tió de Nadal»): racó a l'esquerra, tió gran al centre amb el menjar a sota,
- * i el regal a la dreta. A l'escriptori tot a la vista (sense scroll de pàgina).
+ * Editor en dues fases (seqüencial):
+ *   01 El teu tió — escenari, manta, caràcter (tranquil/actiu) i menjar (= cops que caldran; també la felicitat).
+ *   02 El regal   — enllaç, imatges, codi i missatge, amb un simulador del que veurà qui el rebi.
+ * Escriptori: tot a la vista (sense scroll de pàgina); el tauler de la dreta es desplaça per dins i el botó queda fix a baix.
  */
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEditor } from '../lib/editor';
-import { linkFor, safeImage, safeUrl } from '../lib/link';
+import { linkFor, safeUrl } from '../lib/link';
 import { shrinkImage } from '../lib/image';
-import { BELLY, CODE_MAX, FOODS, MANTES, MESSAGE_MAX, SCENES, type Food, type Scene as SceneId } from '../lib/model';
-import Scene, { type Drop } from '../pixel/Scene';
+import { CODE_MAX, FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
+import Scene from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
 import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
 import { Header, HowTo, Label, Sheet } from '../components/ui';
-import TioRunner from '../game/TioRunner';
+import { GiftPaper, RecipientStage } from './Recipient';
 
+const STEPS = ['El teu tió', 'El regal'] as const;
 const SCENE_LABEL: Record<SceneId, string> = { casa: 'Casa', bosc: 'Bosc', neu: 'Neu', nit: 'Nit' };
 const FOOD: Record<Food, { label: string; sprite: Sprite; says: string }> = {
   mandarina: { label: 'Mandarina', sprite: MANDARINA, says: 'Nyam! Una mandarina!' },
@@ -22,19 +25,25 @@ const FOOD: Record<Food, { label: string; sprite: Sprite; says: string }> = {
   llet: { label: 'Llet calenta', sprite: LLET, says: 'Llet calenta, que bé!' },
   neules: { label: 'Neules', sprite: NEULES, says: 'Neules! Que cruixents!' },
 };
+const MODE_INFO: Record<Mode, { label: string; sub: string }> = {
+  tranquil: { label: 'Tranquil', sub: 'Es queda quiet. Cada cop compta.' },
+  actiu: { label: 'Actiu', sub: 'Es mou i s’escapa. Cal encertar-lo.' },
+};
 
-/** Miniatura del fons en píxels (1 bit), com l'esbós: finestra, tres avets, neu i nit. */
+/* ------------------------------ Peces petites ------------------------------ */
+
 const PI_MINI = ['...#...', '..###..', '.#####.', '..###..', '.#####.', '#######', '...#...'];
 const FINESTRA_MINI = ['#########', '#...#...#', '#...#...#', '#########', '#...#...#', '#...#...#', '#########'];
 const DOTS: [number, number][] = [[9, 4], [19, 3], [29, 5], [14, 8], [24, 7], [33, 9], [11, 11], [27, 11]];
 
+/** Miniatura del fons en píxels (1 bit). */
 function SceneThumb({ id }: { id: SceneId }) {
   const night = id === 'nit';
   const ink = night ? '#FFFFFF' : '#111111';
   const px = (rows: string[], ox: number, oy: number) =>
     rows.flatMap((r, y) => [...r].map((c, x) => (c === '#' ? <rect key={`${ox}-${x}-${y}`} x={ox + x} y={oy + y} width="1.02" height="1.02" fill={ink} /> : null)));
   return (
-    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-11 w-full ${night ? 'bg-ink' : 'bg-soft'}`} aria-hidden>
+    <svg viewBox="0 0 40 18" shapeRendering="crispEdges" className={`block h-10 w-full rounded-[6px] short:h-8 ${night ? 'bg-ink' : 'bg-soft'}`} aria-hidden>
       {id === 'casa' && (
         <>
           {px(FINESTRA_MINI, 15.5, 3)}
@@ -61,18 +70,43 @@ const SWATCH: Record<string, string> = {
   punts: 'radial-gradient(circle, #111 1.6px, transparent 2px) 0 0 / 8px 8px, radial-gradient(circle, #111 1.6px, transparent 2px) 4px 4px / 8px 8px, #fff',
   quadres: 'repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 8px), repeating-linear-gradient(180deg, #111 0 2px, #fff 2px 8px)',
 };
-function MantaSwatch({ i }: { i: number }) {
-  return <span className="block h-9 w-full" style={{ background: SWATCH[MANTES[i].id] }} />;
+
+/** Opció seleccionable amb vora interna (no es retalla). */
+function Choice({ on, onClick, label, children, className = '' }: { on: boolean; onClick: () => void; label: string; children: ReactNode; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      onClick={onClick}
+      className={`rounded-[10px] border-2 p-1 text-left transition-[transform,border-color] duration-100 active:scale-[0.97] ${on ? 'border-ink' : 'border-transparent hover:border-line'} ${className}`}
+    >
+      {children}
+    </button>
+  );
 }
 
-/** Aliment que vola de la targeta a la boca del tió (apple-design §7–8: surt d'on l'has tocat, l'arc indica on va). */
+/** Secció numerada del tauler. */
+function Section({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-t border-line pt-4 short:pt-3">
+      <div className="mb-2.5 flex items-baseline gap-2.5 short:mb-2">
+        <span className="font-pixel text-[14px] tabular-nums text-red">{n}</span>
+        <h3 className="text-[15px] font-semibold">{title}</h3>
+        {hint && <span className="ml-auto text-[12px] text-muted">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Aliment que vola de la targeta a la boca del tió (apple-design §7–8). */
 interface Flight {
   id: number;
   food: Food;
   from: { x: number; y: number };
   to: { x: number; y: number };
 }
-
 function FoodFlight({ f, onArrive }: { f: Flight; onArrive: () => void }) {
   const sp = FOOD[f.food].sprite;
   const top = Math.min(f.from.y, f.to.y) - 90;
@@ -92,132 +126,108 @@ function FoodFlight({ f, onArrive }: { f: Flight; onArrive: () => void }) {
   );
 }
 
-const GiftIcon = () => (
-  <svg viewBox="0 0 12 12" width="24" height="24" shapeRendering="crispEdges" aria-hidden>
-    <path fill="#111" d="M1 4h10v3H1zM2 7h1v4H2zM9 7h1v4H9zM2 10h8v1H2zM5.5 4h1v7h-1zM3 1h2v1H3zM2 2h1v2H2zM5 2h2v2H5zM7 1h2v1H7zM9 2h1v2H9z" />
-    <path fill="#fff" d="M2 5h3.5v1H2zM6.5 5H10v1H6.5z" />
-  </svg>
-);
+/** Indicador de felicitat: 4 cors en píxels. */
+function Hearts({ level }: { level: number }) {
+  return (
+    <span className="flex gap-1" aria-label={`Felicitat ${level} de 4`}>
+      {[1, 2, 3, 4].map((i) => (
+        <motion.svg key={i} viewBox="0 0 7 6" className="h-3.5 w-4" shapeRendering="crispEdges" initial={false} animate={{ scale: i <= level ? 1 : 0.85, opacity: i <= level ? 1 : 0.25 }} transition={{ type: 'spring', bounce: 0.5, duration: 0.35 }} aria-hidden>
+          <path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill={i <= level ? '#FF2A1F' : '#111111'} />
+        </motion.svg>
+      ))}
+    </span>
+  );
+}
+
+/* ---------------------------------- Editor ---------------------------------- */
 
 export default function Editor() {
-  const { s, dispatch, savedAt } = useEditor();
+  const { s, dispatch } = useEditor();
   const reduce = useReducedMotion();
+  const [phase, setPhase] = useState<0 | 1>(0);
+  const [dir, setDir] = useState(1);
   const [help, setHelp] = useState(false);
   const [share, setShare] = useState(false);
   const [says, setSays] = useState('Avui em portaré bé!');
   const [hitKey, setHitKey] = useState(0);
-  const [drops, setDrops] = useState<Drop[]>([]);
   const [chewing, setChewing] = useState(false);
-  const [flights, setFlights] = useState<Flight[]>([]);
-  const [game, setGame] = useState(false);
-  const [bored, setBored] = useState(false);
-  const mouthRef = useRef<HTMLSpanElement>(null);
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState('');
   const [dragOver, setDragOver] = useState(false);
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [simKey, setSimKey] = useState(0);
+  const [simOpen, setSimOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const mouthRef = useRef<HTMLSpanElement>(null);
 
-  const full = s.ate.length >= BELLY;
+  const n = s.ate.length;
+  const hits = hitsFor(n);
+  const happy = happiness(n);
+  const full = n >= FOOD_MAX;
+  const look = { scene: s.scene, manta: s.manta, mode: s.mode };
   const url = safeUrl(s.url);
-  const image = safeImage(s.image);
   const code = s.code.trim();
   const urlError = s.url.trim() !== '' && !url;
-  const hasGift = !!(url || image || code || s.message.trim());
-  const ready = full && hasGift && !urlError;
-  const look = { scene: s.scene, manta: s.manta, lights: false, rug: false };
+  const hasGift = !!(url || s.images.length || code || s.message.trim());
+  const ready = n > 0 && hasGift && !urlError;
 
-  const link = useMemo(
-    () => (ready ? linkFor({ ...look, ate: s.ate, gift: { url, image, code: code || undefined, message: s.message.trim() } }) : ''),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, s, url, image, code],
-  );
+  const draft: SharedTio = { ...look, ate: s.ate, gift: { url, images: s.images, code: code || undefined, message: s.message.trim() } };
+  const link = useMemo(() => (ready ? linkFor(draft) : ''), [ready, JSON.stringify(draft)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [showSaved, setShowSaved] = useState(false);
-  useEffect(() => {
-    if (!savedAt) return;
-    setShowSaved(true);
-    const t = window.setTimeout(() => setShowSaved(false), 1600);
-    return () => window.clearTimeout(t);
-  }, [savedAt]);
-
-  // El tió s'avorreix: després d'una estona sense tocar res, et proposa jugar (una vegada per visita, sense interrompre).
-  useEffect(() => {
-    if (window.sessionStorage.getItem('tio.avorrit')) return;
-    let t = 0;
-    const arm = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => {
-        window.sessionStorage.setItem('tio.avorrit', '1');
-        setBored(true);
-        setSays('M’avorreixo… jugues amb mi?');
-        navigator.vibrate?.(12);
-      }, 40_000);
-    };
-    arm();
-    window.addEventListener('pointerdown', arm);
-    window.addEventListener('keydown', arm);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener('pointerdown', arm);
-      window.removeEventListener('keydown', arm);
-    };
-  }, []);
-  const openGame = () => {
-    setBored(false);
-    setGame(true);
+  const go = (p: 0 | 1) => {
+    if (p === phase) return;
+    setDir(p > phase ? 1 : -1);
+    setPhase(p);
+    setSimOpen(false);
+    setSimKey((k) => k + 1);
   };
-  // Rècord del joc (es refresca en sortir-ne).
-  const best = useMemo(() => Number(window.localStorage.getItem('tio.joc.rècord') ?? 0) || 0, [game]);
 
+  /* Fase 1: menjar */
   const count = (f: Food) => s.ate.filter((x) => x === f).length;
-
-  // Donar menjar: l'estat canvia a l'instant (la panxa s'omple) i l'aliment vola fins a la boca; el tió mastega en arribar.
-  const feed = (f: Food, from: DOMRect) => {
-    if (full) return setSays('Ja estic ple! A punt per cagar.');
-    dispatch({ type: 'feed', food: f });
-    setSays(s.ate.length + 1 >= BELLY ? 'Panxa plena! A punt per cagar.' : FOOD[f].says);
-    navigator.vibrate?.(10);
-    const m = mouthRef.current?.getBoundingClientRect();
-    if (reduce || !m) return chew();
-    setFlights((fl) => [...fl, { id: Date.now(), food: f, from: { x: from.left + from.width / 2, y: from.top + from.height / 2 }, to: { x: m.left, y: m.top } }]);
-  };
   const chew = () => {
     setChewing(true);
     window.setTimeout(() => setChewing(false), 900);
   };
+  const feed = (f: Food, from: DOMRect) => {
+    if (full) return setSays('Ja no hi cap res més!');
+    dispatch({ type: 'feed', food: f });
+    const next = n + 1;
+    setSays(next === FOOD_MAX ? 'Panxa plena! No hi cap res més.' : FOOD[f].says);
+    navigator.vibrate?.(10);
+    const m = mouthRef.current?.getBoundingClientRect();
+    if (reduce || !m) return chew();
+    setFlights((fl) => [...fl, { id: Date.now() + Math.random(), food: f, from: { x: from.left + from.width / 2, y: from.top + from.height / 2 }, to: { x: m.left, y: m.top } }]);
+  };
   const undo = () => {
-    if (!s.ate.length) return;
+    if (!n) return;
     dispatch({ type: 'unfeed' });
     setSays('D’acord, això no.');
   };
-
-  // A l'editor, picar és una prova: surten premis petits, mai el regal.
-  const hit = () => {
+  // A la fase 1, picar és una prova: el tió reacciona (l'actiu s'ha d'encertar).
+  const tryHit = (onTio: boolean) => {
+    if (!onTio) return setSays('Ha! No m’has tocat!');
     setHitKey((k) => k + 1);
-    navigator.vibrate?.(15);
-    if (!full) return setSays('Ei! Primer dona’m menjar!');
-    setSays('Ui! El regal el guardo per a qui tu vulguis.');
-    const kinds: Drop['kind'][] = ['estrella', 'caramel', 'regalet', 'caca'];
-    const d: Drop = { id: Date.now(), kind: kinds[Math.floor(Math.random() * kinds.length)], to: 50 + Math.random() * 10 };
-    setDrops((ds) => [...ds, d]);
-    window.setTimeout(() => setDrops((ds) => ds.filter((x) => x.id !== d.id)), 1600);
+    navigator.vibrate?.(12);
+    setSays(n ? 'Ei! Espera que arribi a qui tu vulguis!' : 'Ei! Primer dona’m menjar!');
   };
 
-  const upload = async (file?: File | null) => {
-    if (!file) return;
+  /* Fase 2: imatges */
+  const upload = async (files?: FileList | null) => {
+    if (!files?.length) return;
     setImgError('');
-    try {
-      dispatch({ type: 'gift', patch: { image: await shrinkImage(file) } });
-    } catch (e) {
-      setImgError(e instanceof Error ? e.message : 'No s’ha pogut llegir la imatge.');
+    for (const file of [...files].slice(0, IMAGES_MAX - s.images.length)) {
+      try {
+        dispatch({ type: 'addImage', src: await shrinkImage(file) });
+      } catch (e) {
+        setImgError(e instanceof Error ? e.message : 'No s’ha pogut llegir la imatge.');
+      }
     }
   };
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    upload(e.dataTransfer.files?.[0]);
+    upload(e.dataTransfer.files);
   };
-
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -228,98 +238,122 @@ export default function Editor() {
     }
   };
 
-  const giftTitle = url ? 'Un pla per compartir' : code ? 'Un codi regal' : image ? 'Una imatge sorpresa' : s.message.trim() ? 'Un missatge sorpresa' : 'Encara res…';
-  const giftSub = [url && 'Enllaç', code && 'codi', image && 'imatge', s.message.trim() && 'missatge'].filter(Boolean).join(' + ') || 'Afegeix un enllaç, un codi, una imatge o un missatge';
-  const input = 'h-11 w-full border border-line bg-white px-3 font-mono text-[12px] outline-none transition-colors placeholder:text-muted focus:border-ink';
+  const input = 'h-11 w-full rounded-[10px] border border-line bg-white px-3 font-mono text-[12px] outline-none transition-colors placeholder:text-muted focus:border-ink';
+  const slide = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : { initial: { opacity: 0, x: 40 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -40 * dir } };
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
-      <Header step={share ? 1 : 0} onStep={(i) => (i === 1 ? ready && setShare(true) : i === 2 ? ready && window.open(link, '_blank', 'noopener') : setShare(false))} onHelp={() => setHelp(true)} />
+  /* ------------------------------- Fase 1 ------------------------------- */
+  const phaseTio = (
+    <>
+      {/* Escena en directe */}
+      <section className="order-1 flex flex-col lg:min-h-0" aria-label="El teu tió">
+        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
+          <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} onHit={tryHit} label={says} mouthRef={mouthRef} happy={happy} />
+        </div>
+        <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3">
+          <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
+            {says}
+          </motion.p>
+          <span className="flex items-center gap-2 text-[12px] text-muted">
+            <Hearts level={happy} /> {HAPPY_LABEL[happy]}
+          </span>
+        </div>
+      </section>
 
-      <main className="grid flex-1 gap-8 px-5 pb-8 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[200px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[220px_minmax(0,1fr)_320px] short:pb-4">
-        {/* Centre: tió + menjar */}
-        <section className="order-1 flex flex-col lg:col-start-2 lg:row-start-1 lg:min-h-0" aria-label="El teu tió">
-          <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
-            {/* El joc es juga aquí mateix, a l'espai del tió */}
-            {game ? (
-              <TioRunner manta={s.manta} night={s.scene === 'nit'} onExit={() => setGame(false)} />
-            ) : (
-              <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} drops={drops} onHit={hit} label={says} mouthRef={mouthRef} />
-            )}
-          </div>
-          <div className="flex min-h-[40px] items-center justify-between gap-3 pt-3">
-            <motion.p key={says} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.3 }} className="font-pixel text-[15px] sm:text-[17px]" aria-live="polite">
-              {says}
-            </motion.p>
-            {bored && (
-              <motion.button
-                type="button"
-                onClick={openGame}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', bounce: 0.4, duration: 0.4 }}
-                className="h-9 shrink-0 rounded-full bg-red px-4 text-[13px] font-medium text-white transition-transform active:scale-[0.96]"
-              >
-                Juguem! ↗
-              </motion.button>
-            )}
+      {/* Tauler */}
+      <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 short:gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">01 / El teu tió</p>
+            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:mt-1 short:text-[20px] [@media(min-width:1024px)_and_(max-height:740px)]:hidden">Fes-lo a la teva manera.</h2>
           </div>
 
-          {/* Una mica de teca: targetes que responen en prémer, comptador per aliment i panxa que s'omple */}
-          <div className="mt-4 short:mt-2">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold">Una mica de teca</h2>
-              <div className="flex items-center gap-3">
-                {s.ate.length > 0 && (
-                  <button type="button" onClick={undo} className="h-8 rounded-full px-2.5 text-[12px] text-muted transition-colors hover:bg-soft hover:text-ink active:scale-[0.96]">
-                    ↶ Desfés
-                  </button>
-                )}
-                <span className="flex items-center gap-2" aria-label={`Panxa: ${s.ate.length} de ${BELLY}`}>
-                  <span className="flex gap-1">
-                    {Array.from({ length: BELLY }, (_, i) => (
-                      <span key={i} className="relative h-1.5 w-5 overflow-hidden rounded-full bg-ink/10">
-                        <motion.span
-                          className={`absolute inset-0 rounded-full ${full ? 'bg-pine' : 'bg-ink'}`}
-                          initial={false}
-                          animate={{ scaleX: i < s.ate.length ? 1 : 0 }}
-                          transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-                          style={{ originX: 0 }}
-                        />
-                      </span>
-                    ))}
+          <Section n={1} title="Escenari">
+            <div className="grid grid-cols-4 gap-1.5">
+              {SCENES.map((sc) => (
+                <Choice key={sc} on={s.scene === sc} label={SCENE_LABEL[sc]} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })}>
+                  <SceneThumb id={sc} />
+                  <span className="mt-1 flex items-center justify-between px-0.5 text-[12px]">
+                    {SCENE_LABEL[sc]}
+                    {s.scene === sc && <span className="text-pine">✓</span>}
                   </span>
-                  <span className={`w-[86px] text-right text-[12px] tabular-nums ${full ? 'font-medium text-pine' : 'text-muted'}`}>{full ? 'Panxa plena ✓' : `${s.ate.length} de ${BELLY}`}</span>
-                </span>
-              </div>
+                </Choice>
+              ))}
             </div>
-            <div className="grid grid-cols-5 gap-2">
+          </Section>
+
+          <Section n={2} title="Manta">
+            <div className="grid grid-cols-4 gap-1.5">
+              {MANTES.map((m, i) => (
+                <Choice key={m.id} on={s.manta === i} label={m.label} onClick={() => dispatch({ type: 'look', patch: { manta: i } })}>
+                  <span className="block h-8 w-full rounded-[4px] short:h-6" style={{ background: SWATCH[m.id] }} />
+                </Choice>
+              ))}
+            </div>
+          </Section>
+
+          <Section n={3} title="Caràcter">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Caràcter del tió">
+              {(['tranquil', 'actiu'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={s.mode === m}
+                  onClick={() => dispatch({ type: 'look', patch: { mode: m } })}
+                  className={`rounded-[14px] border-2 p-3 text-left transition-[transform,border-color,background-color] duration-100 active:scale-[0.98] short:p-2.5 ${s.mode === m ? 'border-ink bg-white' : 'border-transparent bg-soft hover:border-line'}`}
+                >
+                  <span className="flex items-center justify-between text-[14px] font-semibold">
+                    {MODE_INFO[m].label}
+                    <span className={`grid h-4 w-4 place-items-center rounded-full border-2 ${s.mode === m ? 'border-ink' : 'border-ink/30'}`}>{s.mode === m && <span className="h-1.5 w-1.5 rounded-full bg-ink" />}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-muted">{MODE_INFO[m].sub}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section n={4} title="Menjar" hint={n > 0 && <button type="button" onClick={undo} className="h-7 rounded-full px-2 hover:bg-soft hover:text-ink active:scale-[0.96]">↶ Desfés</button>}>
+            {/* Què vol dir el menjar, dit clar: cada aliment = un cop */}
+            <div className="mb-2.5 flex items-center gap-4 rounded-[14px] bg-soft p-3.5 short:p-2.5">
+              <span className="flex items-baseline gap-1.5">
+                <motion.span key={hits} initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: 0.5, duration: 0.35 }} className="font-pixel text-[34px] leading-none tabular-nums short:text-[28px]">
+                  {n}
+                </motion.span>
+                <span className="text-[13px] font-medium">{n === 1 ? 'cop' : 'cops'}</span>
+              </span>
+              <span className="text-[12px] leading-snug text-muted">
+                Cada aliment és <b className="font-medium text-ink">un cop de pal</b> que haurà de fer qui el rebi. Com més menja, més content està.
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
               {FOODS.map((f) => {
-                const n = count(f);
+                const c = count(f);
                 return (
                   <button
                     key={f}
                     type="button"
                     disabled={full}
                     onClick={(e) => feed(f, e.currentTarget.querySelector('svg')!.getBoundingClientRect())}
-                    title={full ? 'Ja té la panxa plena' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
-                    className="relative flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-soft px-1 pb-2.5 pt-3 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-soft disabled:active:scale-100 short:min-h-[76px] short:pt-2"
+                    title={full ? 'No hi cap res més' : `Dona-li ${FOOD[f].label.toLowerCase()}`}
+                    className="relative flex min-h-[78px] flex-col items-center justify-center gap-1 rounded-[14px] bg-soft px-0.5 pb-2 pt-2.5 short:min-h-[66px] short:pt-2 transition-[transform,background-color,opacity] duration-100 ease-out hover:bg-[#EAEAEA] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
                   >
-                    <svg viewBox="0 0 14 14" className="h-10 w-10 short:h-8 short:w-8" shapeRendering="crispEdges" aria-hidden>
+                    <svg viewBox="0 0 14 14" className="h-8 w-8 short:h-7 short:w-7" shapeRendering="crispEdges" aria-hidden>
                       <Pix sprite={FOOD[f].sprite} x={(14 - FOOD[f].sprite[0].length) / 2} y={(14 - FOOD[f].sprite.length) / 2} />
                     </svg>
-                    <span className="text-center text-[12px] font-medium leading-tight sm:text-[13px]">{FOOD[f].label}</span>
+                    <span className="text-center text-[11px] font-medium leading-tight">{FOOD[f].label}</span>
                     <AnimatePresence>
-                      {n > 0 && (
+                      {c > 0 && (
                         <motion.span
-                          key={n}
+                          key={c}
                           initial={reduce ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ opacity: 0 }}
                           transition={{ type: 'spring', bounce: 0.4, duration: 0.35 }}
-                          className="absolute right-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-semibold tabular-nums text-white"
+                          className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[11px] font-semibold tabular-nums text-white"
                         >
-                          ×{n}
+                          ×{c}
                         </motion.span>
                       )}
                     </AnimatePresence>
@@ -327,141 +361,154 @@ export default function Editor() {
                 );
               })}
             </div>
-          </div>
-        </section>
+            <p className="mt-1.5 text-[11px] text-muted [@media(min-width:1024px)_and_(max-height:740px)]:hidden">{full ? `Màxim ${FOOD_MAX} cops: ja no hi cap res més.` : `De 1 a ${FOOD_MAX} cops.`}</p>
+          </Section>
+        </div>
 
-        {/* El seu racó */}
-        <aside className="order-2 flex flex-col lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
-          <div className="mb-5 flex items-baseline justify-between lg:block">
-            <h2 className="text-[16px] font-semibold">El seu racó</h2>
-            <button type="button" onClick={() => dispatch({ type: 'resetLook' })} className="h-8 text-[12px] text-muted hover:text-ink lg:h-auto">
-              Restableix
-            </button>
-          </div>
-          <Label>Fons de l’escena</Label>
-          <div className="mb-6 grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-x-2 lg:gap-y-3">
-            {SCENES.map((sc) => (
-              <button key={sc} type="button" aria-pressed={s.scene === sc} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })} className={`border-2 p-1 text-left transition-[transform,border-color] duration-100 active:scale-[0.97] ${s.scene === sc ? 'border-ink' : 'border-transparent hover:border-line'}`}>
-                <SceneThumb id={sc} />
-                <span className="mt-1.5 flex items-center justify-between px-0.5 text-[12px]">
-                  {SCENE_LABEL[sc]}
-                  {s.scene === sc && <span className="text-pine">✓</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-          <Label>Manta del tió</Label>
-          <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
-            {MANTES.map((m, i) => (
-              <button key={m.id} type="button" aria-label={m.label} aria-pressed={s.manta === i} onClick={() => dispatch({ type: 'look', patch: { manta: i } })} className={`border-2 p-1 transition-[transform,border-color] duration-100 active:scale-[0.96] ${s.manta === i ? 'border-ink' : 'border-transparent hover:border-line'}`}>
-                <MantaSwatch i={i} />
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[12px] text-muted">Estampats de tota la vida</p>
-
-          {/* Jugar amb el tió: targeta que ocupa l'espai que queda (apple-design: tota la targeta es pot tocar, respon en prémer) */}
+        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
           <button
             type="button"
-            onClick={openGame}
-            aria-pressed={game}
-            className="group mt-6 flex min-h-[148px] w-full flex-col justify-between gap-4 rounded-[20px] bg-soft p-4 text-left transition-[transform,background-color] duration-150 ease-out hover:bg-[#ECECEC] active:scale-[0.98] lg:flex-1"
+            disabled={n === 0}
+            onClick={() => go(1)}
+            className="flex h-12 w-full items-center justify-between rounded-[14px] bg-ink px-4 text-[14px] font-medium text-white transition-[transform,background-color] duration-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-soft disabled:text-muted"
           >
-            <span>
-              <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em]">Juga amb el tió</span>
-              <span className="mt-1 block text-[13px] leading-snug text-muted">Salta avets, regals i caques. Cada cop més ràpid.</span>
-            </span>
-            <span className="flex items-center justify-between">
-              <span className="font-pixel text-[13px] tabular-nums text-muted">{best > 0 ? `Rècord ${String(best).padStart(5, '0')}` : ''}</span>
-              <span className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
-                {game ? 'Jugant…' : 'Juga'}
-                {!game && <span aria-hidden>▸</span>}
-              </span>
-            </span>
+            Següent: el regal <span aria-hidden>→</span>
           </button>
-        </aside>
+          <p className="mt-2 text-[11px] text-muted">{n === 0 ? 'Dona-li com a mínim un aliment (un cop).' : `${MODE_INFO[s.mode].label} · ${hits} ${hits === 1 ? 'cop' : 'cops'} per fer-lo cagar.`}</p>
+        </div>
+      </aside>
+    </>
+  );
 
-        {/* 02 / La sorpresa */}
-        <aside className="order-3 flex flex-col lg:col-start-3 lg:row-start-1 lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
-          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">02 / La sorpresa</p>
-            <h2 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
-            <p className="mt-2 text-[13px] leading-snug text-muted">Una entrada, un val o aquell pla pendent. El tió s’encarrega de la sorpresa.</p>
+  /* ------------------------------- Fase 2 ------------------------------- */
+  const simGift = { ...draft.gift, message: draft.gift.message || 'Aquí sortirà el teu missatge.' };
+  const phaseGift = (
+    <>
+      {/* Simulador: exactament el que veurà qui el rebi */}
+      <section className="order-1 flex flex-col lg:min-h-0" aria-label="Simulador">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="text-[13px] font-medium">
+            Així ho veurà qui el rebi <span className="text-muted">· prova-ho</span>
+          </p>
+          <button type="button" onClick={() => (setSimOpen(false), setSimKey((k) => k + 1))} className="h-8 rounded-full bg-soft px-3 text-[12px] font-medium transition-transform active:scale-[0.96]">
+            ↺ Torna a començar
+          </button>
+        </div>
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] border border-line sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
+          <RecipientStage tio={draft} resetKey={simKey} onOpenGift={() => setSimOpen(true)} className="absolute inset-0 px-3 pb-3 pt-3" />
+          <AnimatePresence>
+            {simOpen && (
+              <motion.div
+                className="absolute inset-0 z-30 overflow-y-auto bg-white [--u:clamp(3px,min(1.1vw,0.75vh),6px)]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <button type="button" onClick={() => setSimOpen(false)} aria-label="Tanca el regal" className="absolute right-2 top-2 z-10 grid h-10 w-10 place-items-center text-[22px] text-muted hover:text-ink">
+                  ×
+                </button>
+                <div className="flex min-h-full items-center justify-center p-6">
+                  <GiftPaper gift={simGift} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
 
-            <div className="mt-5 short:mt-3">
-              <Label>Enllaç del regal</Label>
-              <input type="url" inputMode="url" value={s.url} onChange={(e) => dispatch({ type: 'gift', patch: { url: e.target.value } })} placeholder="https://entrades.cat/el-teu-regal" aria-invalid={urlError} className={`${input} aria-[invalid=true]:border-red`} />
-              {urlError && <p className="mt-1 text-[12px] text-red">Ha de començar per https://</p>}
-            </div>
+      {/* Tauler del regal */}
+      <aside className="order-2 flex flex-col lg:min-h-0 lg:border-l lg:border-line lg:pl-8">
+        <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">02 / El regal</p>
+            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
+            <p className="mt-1.5 text-[13px] leading-snug text-muted">Una entrada, un val o aquell pla pendent. El tió el guardarà fins a l’últim cop.</p>
+          </div>
 
-            {/* Imatge: es redueix i viatja dins l'enllaç */}
-            <div
-              className={`mt-3 flex min-h-[84px] items-center justify-center gap-3 px-3 py-3 text-center transition-colors ${dragOver ? 'bg-red-soft' : 'bg-soft'}`}
-              onDragOver={(e) => (e.preventDefault(), setDragOver(true))}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-            >
-              {image ? (
-                <>
-                  <img src={image} alt="" className="h-16 w-16 object-cover" />
-                  <span className="flex flex-col items-start gap-1 text-[12px]">
-                    <span className="font-medium">Imatge afegida</span>
-                    <button type="button" onClick={() => dispatch({ type: 'gift', patch: { image: '' } })} className="text-muted underline-offset-2 hover:text-red hover:underline">
-                      Treu-la
-                    </button>
-                  </span>
-                </>
-              ) : (
-                <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1">
-                  <span className="text-[13px] font-medium">O puja una imatge ↗</span>
-                  <span className="text-[11px] text-muted">Arrossega un PNG o JPG · màxim 10 MB</span>
+          <Section n={1} title="Enllaç" hint="opcional">
+            <input type="url" inputMode="url" value={s.url} onChange={(e) => dispatch({ type: 'gift', patch: { url: e.target.value } })} placeholder="https://entrades.cat/el-teu-regal" aria-invalid={urlError} className={`${input} aria-[invalid=true]:border-red`} />
+            {urlError && <p className="mt-1 text-[12px] text-red">Ha de començar per https://</p>}
+          </Section>
+
+          <Section n={2} title="Imatges" hint={`${s.images.length} / ${IMAGES_MAX}`}>
+            <div className="grid grid-cols-3 gap-2" onDragOver={(e) => (e.preventDefault(), setDragOver(true))} onDragLeave={() => setDragOver(false)} onDrop={onDrop}>
+              {s.images.map((src, i) => (
+                <div key={i} className="group relative aspect-square overflow-hidden rounded-[12px] bg-soft">
+                  <img src={src} alt={`Imatge ${i + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => dispatch({ type: 'removeImage', index: i })}
+                    aria-label={`Treu la imatge ${i + 1}`}
+                    className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-ink/70 text-[14px] text-white backdrop-blur transition-transform active:scale-[0.92]"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {s.images.length < IMAGES_MAX && (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed text-center transition-colors ${dragOver ? 'border-red bg-red-soft' : 'border-line bg-soft hover:border-ink/40'}`}
+                >
+                  <span className="text-[20px] leading-none">+</span>
+                  <span className="px-1 text-[11px] leading-tight text-muted">Puja o arrossega</span>
                 </button>
               )}
-              <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+              <input ref={fileRef} type="file" multiple accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ''))} />
             </div>
-            {imgError && <p className="mt-1 text-[12px] text-red">{imgError}</p>}
+            <p className="mt-1.5 text-[11px] text-muted">{imgError || 'PNG o JPG. Es redueixen i viatgen dins l’enllaç.'}</p>
+          </Section>
 
-            <div className="mt-4 short:mt-3">
-              <Label aside="opcional">Codi del regal</Label>
-              <input value={s.code} maxLength={CODE_MAX} onChange={(e) => dispatch({ type: 'gift', patch: { code: e.target.value } })} placeholder="NADAL-2026" className={input} />
-            </div>
+          <Section n={3} title="Codi" hint="opcional">
+            <input value={s.code} maxLength={CODE_MAX} onChange={(e) => dispatch({ type: 'gift', patch: { code: e.target.value } })} placeholder="NADAL-2026" className={input} />
+          </Section>
 
-            <div className="mt-4 short:mt-3">
-              <Label aside={`${s.message.length} / ${MESSAGE_MAX}`}>El teu missatge</Label>
-              <textarea
-                value={s.message}
-                onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
-                maxLength={MESSAGE_MAX}
-                placeholder={'Aquest Nadal, el millor regal és seguir fent plans amb tu.\n\nBon Nadal!'}
-                className="h-28 w-full resize-none border border-line bg-white p-3 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-20"
-              />
-            </div>
+          <Section n={4} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
+            <textarea
+              value={s.message}
+              onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
+              maxLength={MESSAGE_MAX}
+              placeholder={'Aquest Nadal, el millor regal és seguir fent plans amb tu.\n\nBon Nadal!'}
+              className="h-28 w-full resize-none rounded-[10px] border border-line bg-white p-3 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-20"
+            />
+          </Section>
+        </div>
 
-            <div className="mt-4 border-t border-line pt-4 short:mt-3 short:pt-3">
-              <Label>Això és el que s’endurà</Label>
-              <div className="flex items-center gap-3">
-                <GiftIcon />
-                <span>
-                  <span className="block text-[15px] font-medium">{giftTitle}</span>
-                  <span className="block text-[12px] text-muted">{giftSub}</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 shrink-0 short:mt-3">
-            <button type="button" disabled={!ready} onClick={() => setShare(true)} className="flex h-12 w-full items-center justify-between bg-red px-4 text-[14px] font-medium text-white transition-[transform,background-color] duration-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-soft disabled:text-muted">
-              Crea l’enllaç del tió <span aria-hidden>↗</span>
+        <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
+          <div className="flex gap-2">
+            <button type="button" onClick={() => go(0)} className="h-12 shrink-0 rounded-[14px] bg-soft px-4 text-[14px] font-medium transition-transform active:scale-[0.98]">
+              ← El tió
             </button>
-            <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              {!full ? `Primer dona-li menjar: panxa ${s.ate.length}/${BELLY}.` : !hasGift ? 'Afegeix-hi alguna sorpresa.' : 'Només qui tingui l’enllaç el podrà obrir. El regal queda amagat fins que el tió el caga.'}
-            </p>
-            <p aria-live="polite" className={`mt-1 text-[11px] text-pine transition-opacity duration-300 ${showSaved ? 'opacity-100' : 'opacity-0'}`}>
-              ✓ Canvis desats
-            </p>
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => setShare(true)}
+              className="flex h-12 flex-1 items-center justify-between rounded-[14px] bg-red px-4 text-[14px] font-medium text-white transition-[transform,background-color] duration-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-soft disabled:text-muted"
+            >
+              Crea l’enllaç <span aria-hidden>↗</span>
+            </button>
           </div>
-        </aside>
-      </main>
+          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi alguna cosa: un enllaç, una imatge, un codi o un missatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
+        </div>
+      </aside>
+    </>
+  );
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
+      <Header steps={STEPS} step={phase} onStep={(i) => (i === 1 ? n > 0 && go(1) : go(0))} onHelp={() => setHelp(true)} />
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.main
+          key={phase}
+          {...slide}
+          transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
+          className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[minmax(0,1fr)_420px] short:pb-4"
+        >
+          {phase === 0 ? phaseTio : phaseGift}
+        </motion.main>
+      </AnimatePresence>
 
       {flights.map((f) => (
         <FoodFlight
@@ -475,28 +522,25 @@ export default function Editor() {
       ))}
       <HowTo open={help} onClose={() => setHelp(false)} />
       <Sheet open={share} onClose={() => setShare(false)} title="Comparteix el tió">
-        <p className="mb-3 text-[14px] leading-snug text-muted">Envia aquest enllaç a qui vulguis: el regal no es veu fins que el tió el caga.</p>
+        <p className="mb-3 text-[14px] leading-snug text-muted">
+          Envia aquest enllaç a qui vulguis. Haurà de fer <b className="font-medium text-ink">{hits} {hits === 1 ? 'cop' : 'cops'}</b> perquè el tió cagui el regal.
+        </p>
         <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Enllaç del tió" className={input} />
-        {image && <p className="mt-1 text-[11px] text-muted">Porta la imatge a dins: l’enllaç és llarg, però funciona.</p>}
+        {s.images.length > 0 && <p className="mt-1 text-[11px] text-muted">Porta les imatges a dins: l’enllaç és llarg, però funciona.</p>}
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          <button type="button" onClick={copy} className="h-12 bg-ink text-[14px] font-medium text-white transition-transform active:scale-[0.98]">
+          <button type="button" onClick={copy} className="h-12 rounded-[14px] bg-ink text-[14px] font-medium text-white transition-transform active:scale-[0.98]">
             {copied ? 'Copiat ✓' : 'Copia l’enllaç'}
           </button>
           {'share' in navigator ? (
-            <button type="button" onClick={() => navigator.share({ title: 'El tió de Nadal', text: 'T’he amagat un regal dins un tió. Dona-li uns bons cops de pal!', url: link }).catch(() => {})} className="h-12 border border-ink text-[14px] font-medium transition-transform active:scale-[0.98]">
+            <button type="button" onClick={() => navigator.share({ title: 'El tió de Nadal', text: 'T’he amagat un regal dins un tió. Dona-li uns bons cops de pal!', url: link }).catch(() => {})} className="h-12 rounded-[14px] border border-ink text-[14px] font-medium transition-transform active:scale-[0.98]">
               Comparteix…
             </button>
           ) : (
-            <a href={link} target="_blank" rel="noopener" className="grid h-12 place-items-center border border-ink text-[14px] font-medium transition-transform active:scale-[0.98]">
-              Prova’l tu ↗
+            <a href={link} target="_blank" rel="noopener" className="grid h-12 place-items-center rounded-[14px] border border-ink text-[14px] font-medium transition-transform active:scale-[0.98]">
+              Obre’l en una pestanya ↗
             </a>
           )}
         </div>
-        {'share' in navigator && (
-          <a href={link} target="_blank" rel="noopener" className="mt-2 grid h-11 place-items-center text-[13px] text-muted hover:text-ink">
-            Prova’l tu ↗
-          </a>
-        )}
       </Sheet>
     </div>
   );

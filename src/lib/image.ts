@@ -8,7 +8,7 @@ export async function shrinkImage(file: File): Promise<string> {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Només PNG, JPG o WebP.');
   if (file.size > 10 * 1024 * 1024) throw new Error('Màxim 10 MB.');
   const bmp = await createImageBitmap(file);
-  for (const side of [IMAGE_MAX_SIDE, 300, 240]) {
+  for (const side of [IMAGE_MAX_SIDE, 260, 200]) {
     const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k);
@@ -17,7 +17,7 @@ export async function shrinkImage(file: File): Promise<string> {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    for (const q of [0.72, 0.6, 0.48]) {
+    for (const q of [0.7, 0.58, 0.46]) {
       const url = c.toDataURL('image/jpeg', q);
       if (url.length <= IMAGE_MAX_CHARS) return url;
     }

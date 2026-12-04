@@ -3,7 +3,7 @@
 export const SCENES = ['casa', 'bosc', 'neu', 'nit'] as const;
 export type Scene = (typeof SCENES)[number];
 
-/** Mantes: estampats en blanc i negre (no colors). L'ordre és l'índex que viatja a l'enllaç. */
+/** Mantes: estampats en blanc i negre. L'ordre és l'índex que viatja a l'enllaç. */
 export const MANTES = [
   { id: 'diagonals', label: 'Ratlles diagonals' },
   { id: 'rectes', label: 'Ratlles rectes' },
@@ -12,29 +12,41 @@ export const MANTES = [
 ] as const;
 export type MantaId = (typeof MANTES)[number]['id'];
 
+/** Caràcter del tió: el tranquil es queda quiet; l'actiu s'escapa i s'ha d'encertar. */
+export const MODES = ['tranquil', 'actiu'] as const;
+export type Mode = (typeof MODES)[number];
+
 export const FOODS = ['mandarina', 'torro', 'cava', 'llet', 'neules'] as const;
 export type Food = (typeof FOODS)[number];
 
-/** Panxa plena: cops de menjar necessaris abans de poder-lo compartir. */
-export const BELLY = 5;
+/** Cada aliment = un cop que haurà de fer qui rebi el tió. */
+export const FOOD_MIN = 1;
+export const FOOD_MAX = 10;
 export const MESSAGE_MAX = 280;
 export const CODE_MAX = 40;
-/** Imatge pujada: es redueix i viatja dins l'enllaç (sense servidor). */
-export const IMAGE_MAX_SIDE = 360;
-export const IMAGE_MAX_CHARS = 60_000;
+/** Imatges pujades: es redueixen i viatgen dins l'enllaç (sense servidor). */
+export const IMAGES_MAX = 3;
+export const IMAGE_MAX_SIDE = 320;
+export const IMAGE_MAX_CHARS = 40_000;
 
 export interface TioLook {
   scene: Scene;
   manta: number;
-  lights: boolean;
-  rug: boolean;
+  mode: Mode;
 }
 
 /** El que viatja dins l'enllaç. */
 export interface SharedTio extends TioLook {
-  /** Què ha menjat (per a les frases del tió). */
+  /** Què ha menjat: la quantitat són els cops que caldran. */
   ate: Food[];
-  gift: { url?: string; image?: string; code?: string; message: string };
+  gift: { url?: string; images: string[]; code?: string; message: string };
 }
 
-export const DEFAULT_LOOK: TioLook = { scene: 'casa', manta: 0, lights: false, rug: false };
+export const DEFAULT_LOOK: TioLook = { scene: 'casa', manta: 0, mode: 'tranquil' };
+
+/** Felicitat (0–4) segons el menjar: més menjar, més content. */
+export const happiness = (ate: number) => (ate <= 0 ? 0 : ate <= 2 ? 1 : ate <= 5 ? 2 : ate <= 8 ? 3 : 4);
+export const HAPPY_LABEL = ['Té gana', 'Content', 'Feliç', 'Molt feliç', 'Feliç com un tió'] as const;
+
+/** Cops que caldran (com a mínim 1). */
+export const hitsFor = (ate: number) => Math.max(FOOD_MIN, Math.min(FOOD_MAX, ate));
