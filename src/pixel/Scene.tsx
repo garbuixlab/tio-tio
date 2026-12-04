@@ -230,8 +230,8 @@ interface Props {
   mood?: Mood;
   hitKey?: number;
   drops?: Drop[];
-  /** Cop: `true` si ha encertat el tió (l'actiu s'ha d'encertar; el tranquil, sempre). */
-  onHit?: (onTio: boolean) => void;
+  /** Cop: `true` si ha encertat el tió (l'actiu s'ha d'encertar i a vegades esquiva; el tranquil, sempre). `dodged`: l'ha esquivat. */
+  onHit?: (onTio: boolean, dodged?: boolean) => void;
   /** Felicitat (0–4): canvia la cara. */
   happy?: number;
   /** Receptor: tocar el regal que ha caigut. */
@@ -253,9 +253,13 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
   const [ptr, setPtr] = useState({ x: 0, y: 0, on: false, touch: false });
   const [strike, setStrike] = useState(0);
   const firstHit = useRef(true);
-  // Tió actiu: es desplaça d'un costat a l'altre (spring) i s'ha d'encertar. Moviment reduït: quiet.
+  // Tió actiu: sempre es mou d'un costat a l'altre i s'ha d'encertar (amb moviment reduït, salts curts sense rebot).
+  // Esquiva ~30 % dels cops que l'encerten, mai més de 2 seguits: es nota viu però no frustra.
   const [dx, setDx] = useState(0);
-  const active = look.mode === 'actiu' && !reduce;
+  const active = look.mode === 'actiu';
+  const dodges = useRef(0);
+  const DODGE_P = 0.3;
+  const DODGE_MAX_ROW = 2;
   useEffect(() => {
     if (!active) return setDx(0);
     let t = 0;
@@ -331,10 +335,19 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
     if (!onHit || e.button !== 0) return;
     const p0 = local(e);
     const r0 = toScreen(TX + dx, TY);
-    const onTio = look.mode !== 'actiu' || (p0.x >= r0.x - 4 * px && p0.x <= r0.x + (TIO_W + 4) * px && p0.y >= r0.y - 4 * px && p0.y <= r0.y + (TIO_H + 4) * px);
+    let onTio = !active || (p0.x >= r0.x - 4 * px && p0.x <= r0.x + (TIO_W + 4) * px && p0.y >= r0.y - 4 * px && p0.y <= r0.y + (TIO_H + 4) * px);
+    let dodged = false;
+    if (active && onTio) {
+      if (dodges.current < DODGE_MAX_ROW && Math.random() < DODGE_P) {
+        dodged = true;
+        onTio = false;
+        dodges.current += 1;
+        setDx((d) => (d > -1 ? -10 : 8)); // salta cap a l'altre costat
+      } else dodges.current = 0;
+    }
     setPtr({ ...local(e), on: true, touch: e.pointerType !== 'mouse' });
     setStrike((k) => k + 1);
-    onHit(onTio);
+    onHit(onTio, dodged);
   };
   useEffect(() => {
     if (!ptr.touch || !ptr.on) return;
@@ -359,11 +372,11 @@ export default function Scene({ look, mood = 'idle', hitKey = 0, drops = [], onH
         <rect x={0} y={-oy} width={vbW} height={oy + 1} fill={look.scene === 'nit' ? INK : '#FFFFFF'} />
         <Backdrop scene={look.scene} w={vbW} ox={ox} />
         <g transform={`translate(${ox} 0)`}>
-          <motion.g animate={{ x: dx }} transition={{ type: 'spring', bounce: 0.25, duration: 0.45 }}>
+          <g style={{ transform: `translateX(${dx}px)`, transition: `transform ${reduce ? '120ms linear' : '450ms cubic-bezier(0.34, 1.3, 0.64, 1)'}` }}>
             <motion.g animate={body} style={{ originX: 0.5, originY: 1, transformBox: 'fill-box' }}>
               <Tio look={look} mood={mood} hit={hit} blink={blink} happy={happy} />
             </motion.g>
-          </motion.g>
+          </g>
           <AnimatePresence>
             {drops.map((d) => {
               const sp = DROP[d.kind];

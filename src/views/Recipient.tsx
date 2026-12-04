@@ -5,13 +5,14 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { happiness, hitsFor, type Food, type SharedTio } from '../lib/model';
+import { happiness, hitsFor, type Food, type SharedTio, DEFAULT_TITLE } from '../lib/model';
 import Scene, { type Drop } from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
 import { CAPSA } from '../pixel/sprites';
 
 const ATE: Record<Food, string> = { mandarina: 'mandarines', torro: 'torró', cava: 'cava', llet: 'llet calenta', neules: 'neules' };
 const SAYS = ['Ai!', 'Més fort!', 'Uf!', 'Ja ve, ja ve…', 'Gairebé!', 'Una mica més!', 'Ai, ai!', 'Quasi!', 'Ja quasi hi som!'];
+const DODGE = ['Uix! L’he esquivat!', 'Massa lent!', 'Ha! Per poc!'];
 const MISS = ['Ha! No m’has tocat!', 'Per poc!', 'Aquí no sóc!', 'Fallat!'];
 
 /** Escena del receptor. `resetKey` reinicia (simulador). */
@@ -33,10 +34,10 @@ export function RecipientStage({ tio, onOpenGift, resetKey = 0, className = '' }
   const intro = menu.length === 0 ? 'Tinc la panxa plena…' : menu.length === 1 ? `M’han donat ${menu[0]}…` : `M’han donat ${menu[0]}, ${menu[1]}${menu.length > 2 ? ' i més' : ''}…`;
   const says = done ? 'He cagat un regal! Toca’l.' : miss ?? (hits === 0 ? intro : hits === need - 1 ? 'Caga tió!' : SAYS[(hits - 1) % SAYS.length]);
 
-  const hit = (onTio: boolean) => {
+  const hit = (onTio: boolean, dodged?: boolean) => {
     if (done) return;
     if (!onTio) {
-      setMiss(MISS[Math.floor(Math.random() * MISS.length)]);
+      setMiss(dodged ? DODGE[Math.floor(Math.random() * DODGE.length)] : MISS[Math.floor(Math.random() * MISS.length)]);
       return;
     }
     setMiss(null);
@@ -122,7 +123,7 @@ export function GiftPaper({ gift }: { gift: SharedTio['gift'] }) {
         className="relative w-[min(calc(var(--u)*44),100%)]"
       >
         <div className="flex min-h-[calc(var(--u)*56)] flex-col items-center justify-center border-[length:var(--u)] border-ink bg-white px-[calc(var(--u)*4)] pb-[calc(var(--u)*7)] pt-[calc(var(--u)*7)] text-center">
-          <h2 className="font-pixel text-[calc(var(--u)*3)] uppercase leading-[1.25] text-red">Bon Nadal! Gaudeix del teu regal</h2>
+          <h2 className="font-pixel text-[calc(var(--u)*3)] uppercase leading-[1.25] text-red">{g.title || DEFAULT_TITLE}</h2>
           {g.message && <p className="mt-[calc(var(--u)*2.5)] whitespace-pre-wrap font-pixel text-[calc(var(--u)*2.4)] leading-[1.3]">{g.message}</p>}
           {g.images.length > 0 && (
             <div className={`mt-[calc(var(--u)*3)] grid w-full gap-[calc(var(--u)*1.5)] ${g.images.length > 1 ? 'grid-cols-2' : ''}`}>

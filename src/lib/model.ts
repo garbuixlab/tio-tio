@@ -23,6 +23,8 @@ export type Food = (typeof FOODS)[number];
 export const FOOD_MIN = 1;
 export const FOOD_MAX = 10;
 export const MESSAGE_MAX = 280;
+export const TITLE_MAX = 40;
+export const DEFAULT_TITLE = 'Bon Nadal!';
 /** Imatges pujades: es redueixen i viatgen dins l'enllaç (sense servidor). */
 export const IMAGES_MAX = 3;
 export const IMAGE_MAX_SIDE = 320;
@@ -38,7 +40,7 @@ export interface TioLook {
 export interface SharedTio extends TioLook {
   /** Què ha menjat: la quantitat són els cops que caldran. */
   ate: Food[];
-  gift: { url?: string; images: string[]; message: string };
+  gift: { title?: string; url?: string; images: string[]; message: string };
 }
 
 export const DEFAULT_LOOK: TioLook = { scene: 'casa', manta: 0, mode: 'tranquil' };

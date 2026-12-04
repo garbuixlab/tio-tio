@@ -111,7 +111,7 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
 export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
   const steps = [
     ['El teu tió', 'Tria l’escenari, la manta i el caràcter. Cada aliment que li donis és un cop que haurà de fer qui el rebi.'],
-    ['El regal', 'Un enllaç (unes entrades, un pla…), imatges i un missatge. Pots provar-ho abans d’enviar-ho.'],
+    ['El regal', 'Un títol, un missatge i, si vols, fins a 3 imatges. Pots provar-ho abans d’enviar-ho.'],
     ['Comparteix', "Envia l'enllaç. El regal queda amagat fins que el tió el caga."],
     ['Fes-lo cagar', 'Qui el rebi li dona cops de pal fins que caga el regal… i el pot obrir.'],
   ];

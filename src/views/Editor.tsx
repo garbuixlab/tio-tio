@@ -7,9 +7,9 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEditor } from '../lib/editor';
-import { linkFor, safeUrl } from '../lib/link';
+import { linkFor } from '../lib/link';
 import { shrinkImage } from '../lib/image';
-import { FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
+import { DEFAULT_TITLE, TITLE_MAX, FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
 import Scene from '../pixel/Scene';
 import { Pix } from '../pixel/Pix';
 import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
@@ -128,12 +128,11 @@ export default function Editor() {
   const happy = happiness(n);
   const full = n >= FOOD_MAX;
   const look = { scene: s.scene, manta: s.manta, mode: s.mode };
-  const url = safeUrl(s.url);
-  const urlError = s.url.trim() !== '' && !url;
-  const hasGift = !!(url || s.images.length || s.message.trim());
-  const ready = n > 0 && hasGift && !urlError;
+  const title = (s.title ?? DEFAULT_TITLE).trim();
+  const hasGift = !!(title || s.images.length || s.message.trim());
+  const ready = n > 0 && hasGift;
 
-  const draft: SharedTio = { ...look, ate: s.ate, gift: { url, images: s.images, message: s.message.trim() } };
+  const draft: SharedTio = { ...look, ate: s.ate, gift: { title: title || undefined, images: s.images, message: s.message.trim() } };
   const link = useMemo(() => (ready ? linkFor(draft) : ''), [ready, JSON.stringify(draft)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (p: 0 | 1) => {
@@ -167,8 +166,8 @@ export default function Editor() {
     setSays('D’acord, això no.');
   };
   // A la fase 1, picar és una prova: el tió reacciona (l'actiu s'ha d'encertar).
-  const tryHit = (onTio: boolean) => {
-    if (!onTio) return setSays('Ha! No m’has tocat!');
+  const tryHit = (onTio: boolean, dodged?: boolean) => {
+    if (!onTio) return setSays(dodged ? 'Uix! L’he esquivat!' : 'Ha! No m’has tocat!');
     setHitKey((k) => k + 1);
     navigator.vibrate?.(12);
     setSays(n ? 'Ei! Espera que arribi a qui tu vulguis!' : 'Ei! Primer dona’m menjar!');
@@ -234,7 +233,7 @@ export default function Editor() {
             <div className="grid grid-cols-2 gap-1.5">
               {SCENES.map((sc) => (
                 <Choice key={sc} on={s.scene === sc} label={SCENE_LABEL[sc]} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })}>
-                  <span className={`grid h-full w-full place-items-center ${sc === 'nit' ? 'bg-ink text-white' : 'bg-[#E4E4E4] text-ink'}`}><PxIcon svg={SCENE_ICON[sc]} className="h-5 w-5" /></span>
+                  <span className={`grid h-full w-full place-items-center ${sc === 'nit' ? 'bg-ink text-white' : 'bg-[#E4E4E4] text-ink'}`}><PxIcon svg={SCENE_ICON[sc]} className="h-4 w-4" /></span>
                 </Choice>
               ))}
             </div>
@@ -377,15 +376,24 @@ export default function Editor() {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Pas 2 de 2 · El regal</p>
             <h2 className="mt-1.5 text-[26px] font-semibold leading-tight tracking-[-0.02em] short:text-[22px]">Prepara el regal.</h2>
-            <p className="mt-1.5 text-[13px] leading-snug text-muted">Una entrada, un val o aquell pla pendent. El tió el guardarà fins a l’últim cop.</p>
+            <p className="mt-1.5 text-[13px] leading-snug text-muted">Unes paraules i, si vols, unes fotos. El tió ho guardarà fins a l’últim cop.</p>
           </div>
 
-          <Section n={1} title="Enllaç" hint="opcional">
-            <input type="url" inputMode="url" value={s.url} onChange={(e) => dispatch({ type: 'gift', patch: { url: e.target.value } })} placeholder="https://entrades.cat/el-teu-regal" aria-invalid={urlError} className={`${input} aria-[invalid=true]:border-red`} />
-            {urlError && <p className="mt-1 text-[12px] text-red">Ha de començar per https://</p>}
+          <Section n={1} title="Títol" hint={`${(s.title ?? '').length} / ${TITLE_MAX}`}>
+            <input value={s.title ?? ''} maxLength={TITLE_MAX} onChange={(e) => dispatch({ type: 'gift', patch: { title: e.target.value } })} placeholder={DEFAULT_TITLE} className={input.replace("font-mono text-[12px]", "text-[14px]")} />
           </Section>
 
-          <Section n={2} title="Imatges" hint={`${s.images.length} / ${IMAGES_MAX}`}>
+          <Section n={2} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
+            <textarea
+              value={s.message}
+              onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
+              maxLength={MESSAGE_MAX}
+              placeholder={'Aquest Nadal, el millor regal és seguir fent plans amb tu.'}
+              className="h-48 w-full resize-none rounded-[10px] border border-line bg-white p-3 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-36"
+            />
+          </Section>
+
+          <Section n={3} title="Imatges" hint={`${s.images.length} / ${IMAGES_MAX}`}>
             <div className="grid grid-cols-3 gap-2" onDragOver={(e) => (e.preventDefault(), setDragOver(true))} onDragLeave={() => setDragOver(false)} onDrop={onDrop}>
               {s.images.map((src, i) => (
                 <div key={i} className="group relative aspect-square overflow-hidden rounded-[12px] bg-soft">
@@ -414,16 +422,6 @@ export default function Editor() {
             </div>
             <p className="mt-1.5 text-[11px] text-muted">{imgError || 'PNG o JPG. Es redueixen i viatgen dins l’enllaç.'}</p>
           </Section>
-
-          <Section n={3} title="Missatge" hint={`${s.message.length} / ${MESSAGE_MAX}`}>
-            <textarea
-              value={s.message}
-              onChange={(e) => dispatch({ type: 'gift', patch: { message: e.target.value } })}
-              maxLength={MESSAGE_MAX}
-              placeholder={'Aquest Nadal, el millor regal és seguir fent plans amb tu.\n\nBon Nadal!'}
-              className="h-28 w-full resize-none rounded-[10px] border border-line bg-white p-3 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-muted focus:border-ink short:h-20"
-            />
-          </Section>
         </motion.div>
 
         <div className="sticky bottom-0 mt-4 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] pt-3">
@@ -440,7 +438,7 @@ export default function Editor() {
               Crea l’enllaç <span aria-hidden>↗</span>
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi alguna cosa: un enllaç, una imatge o un missatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
+          <p className="mt-2 text-[11px] text-muted">{!hasGift ? 'Afegeix-hi un títol, un missatge o una imatge.' : 'Només qui tingui l’enllaç el podrà obrir.'}</p>
         </div>
       </aside>
     </>
