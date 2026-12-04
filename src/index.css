@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  @apply bg-paper font-mono text-ink antialiased;
+}
+:focus-visible {
+  outline: 2px solid #b5362c;
+  outline-offset: 2px;
+}
