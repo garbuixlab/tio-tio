@@ -19,7 +19,7 @@ const STEPS = ['Crea', 'Comparteix', 'Fes-lo cagar'] as const;
 export function Header({ step, onStep, onHelp }: { step?: 0 | 1 | 2; onStep?: (i: 0 | 1 | 2) => void; onHelp: () => void }) {
   return (
     <header className="sticky top-0 z-30 bg-[#1F1F1C] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6">
         <Logo />
         {step !== undefined && (
           <nav aria-label="Passos" className="hidden items-center gap-7 font-mono text-[13px] uppercase tracking-[0.06em] md:flex">
@@ -139,7 +139,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
 
 export function Footer() {
   return (
-    <footer className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-10 font-mono text-[11px] uppercase tracking-[0.06em] text-muted sm:flex-row sm:justify-between sm:px-6">
+    <footer className="flex w-full shrink-0 flex-col gap-2 px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-8 lg:pb-3 lg:pt-3 font-mono text-[11px] uppercase tracking-[0.06em] text-muted sm:flex-row sm:justify-between sm:px-6">
       <span>Fet amb il·lusió, neules i uns quants píxels.</span>
       <span className="normal-case tracking-normal">Una tradició de sempre. Una sorpresa ben teva.</span>
     </footer>

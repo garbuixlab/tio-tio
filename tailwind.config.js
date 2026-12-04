@@ -14,6 +14,10 @@ export default {
         pine: { DEFAULT: '#5B7A4E', soft: '#E3EADB' },
         mustard: '#D9B26A',
       },
+      screens: {
+        // Pantalles d'escriptori baixes: compacta el que no cap sense scroll.
+        short: { raw: '(min-width: 1024px) and (max-height: 860px)' },
+      },
       fontFamily: {
         pixel: ['"Pixelify Sans"', 'ui-monospace', 'monospace'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
