@@ -1,6 +1,6 @@
 /*
  * Benvinguda: com funciona en dues targetes (1 prepares el tió · 2 l'envies i el fan cagar).
- * Surt la primera visita (es recorda al navegador) i es torna a obrir amb «Com es juga?».
+ * Surt la primera visita (es recorda al navegador) i es torna a obrir amb «Com funciona?».
  */
 import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';

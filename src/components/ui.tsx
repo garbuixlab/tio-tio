@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 
 /**
- * Capçalera: títol, passos (si n'hi ha) i «Com es juga?».
+ * Capçalera: títol, passos (si n'hi ha) i «Com funciona?».
  * Passos: indicador seqüencial sempre visible (també al mòbil): fet ✓ · actual (vermell) · pendent; «Pas n de N».
  */
 export function Header({ steps = [], step, reach = 0, onStep, onHelp }: { steps?: readonly string[]; step?: number; reach?: number; onStep?: (i: number) => void; onHelp: () => void }) {
@@ -51,7 +51,7 @@ export function Header({ steps = [], step, reach = 0, onStep, onHelp }: { steps?
           </nav>
         )}
         <button type="button" onClick={onHelp} className="ml-auto flex h-10 items-center gap-1 px-1 text-[12px] text-ink hover:text-red">
-          Com es juga? <span aria-hidden>↗</span>
+          Com funciona? <span aria-hidden>↗</span>
         </button>
       </div>
     </header>
@@ -116,7 +116,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
     ['Fes-lo cagar', 'Qui el rebi li dona cops de pal fins que caga el regal… i el pot obrir.'],
   ];
   return (
-    <Sheet open={open} onClose={onClose} title="Com es juga?">
+    <Sheet open={open} onClose={onClose} title="Com funciona?">
       <ol className="flex flex-col gap-4">
         {steps.map(([t, d], i) => (
           <li key={t} className="flex gap-3">
