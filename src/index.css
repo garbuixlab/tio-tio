@@ -7,9 +7,102 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  @apply bg-paper font-sans text-ink antialiased;
+  @apply bg-cream font-serif text-ink antialiased;
+  overscroll-behavior-y: none;
 }
 :focus-visible {
-  outline: 2px solid #ff2a1f;
-  outline-offset: 2px;
+  outline: 2px dashed #ff716c;
+  outline-offset: 3px;
+}
+::selection {
+  background: #ffd9d6;
+}
+
+/* Amb ratolí, el pal fa de cursor a les zones on es pot picar. */
+@media (pointer: fine) {
+  .stick-zone,
+  .stick-zone * {
+    cursor: none !important;
+  }
+}
+
+/* Píxels nítids per als SVG i imatges */
+.pixelated {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+/* Neu que cau */
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -10vh, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), 110vh, 0);
+  }
+}
+@keyframes snow-sway {
+  0%,
+  100% {
+    margin-left: 0;
+  }
+  50% {
+    margin-left: 14px;
+  }
+}
+.flake {
+  position: absolute;
+  top: 0;
+  animation:
+    snow-fall var(--dur, 14s) linear infinite,
+    snow-sway 4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    animation: none;
+    transform: translate3d(0, var(--rest, 30vh), 0);
+  }
+}
+
+/* Slider en pixel art */
+input[type='range'].pix-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 32px;
+}
+input[type='range'].pix-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #c9b5b1;
+}
+input[type='range'].pix-range::-moz-range-track {
+  height: 2px;
+  background: #c9b5b1;
+}
+input[type='range'].pix-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -10px;
+  background: #ff716c;
+  border: 0;
+  clip-path: polygon(0 25%, 25% 25%, 25% 0, 75% 0, 75% 25%, 100% 25%, 100% 75%, 75% 75%, 75% 100%, 25% 100%, 25% 75%, 0 75%);
+}
+input[type='range'].pix-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: #ff716c;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(0 25%, 25% 25%, 25% 0, 75% 0, 75% 25%, 100% 25%, 100% 75%, 75% 75%, 75% 100%, 25% 100%, 25% 75%, 0 75%);
+}
+
+/* Scroll horitzontal del carrusel sense barra */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

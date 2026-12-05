@@ -1,83 +1,304 @@
 /*
- * Qui rep l'enllaç: pica el tió (tants cops com menjar li van donar); a l'últim cop caga el regal.
- * «Toca el regal!» → s'obre el paper amb el missatge, les imatges i l'enllaç.
+ * Qui rep el regal (/t#…):
+ *  1. Intro (com la portada): «Tens un regal!», de part de qui, i a picar.
+ *  2. Joc: pica el tió; caga coses a l'atzar fins a l'últim cop, que caga el regal.
+ *  3. Toca el regal: tremola, s'obre la tapa i en surt la postal.
+ *  4. Postal + compartir la imatge o fer el teu propi regal (cadena de tions).
  */
-import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { decodeTio } from '../lib/link';
-import type { SharedTio } from '../lib/model';
-import { Header, HowTo } from '../components/ui';
-import { GiftPaper, RecipientStage } from './Recipient';
-import Splash, { splashSeen } from '../components/Splash';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import TioStage, { type HitResult } from '../components/TioStage';
+import GiftBox from '../components/GiftBox';
+import Postal from '../components/Postal';
+import { GothLink, PixelButton, Toast, useToast } from '../components/ui';
+import { decodeGift } from '../lib/link';
+import { navigate } from '../lib/router';
+import { FLAKE_SRC, TIOS } from '../lib/model';
+import { sfxTada, unlockAudio } from '../lib/sound';
+import { sharePostalImage } from '../lib/postalImage';
+import { PREVIEW_KEY } from './Result';
 
-/** Regal obert a pantalla completa. */
-function GiftReveal({ tio, onClose }: { tio: SharedTio; onClose: () => void }) {  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
+type Stage = 'intro' | 'play' | 'opening' | 'postal';
 
+const CHEERS = ['Ai!', 'Més fort!', 'Uf!', 'Ja ve, ja ve…', 'Una mica més!', 'Ai, ai!', 'Pica, pica!', 'Caga tió!'];
+
+function usePreview() {
+  return useMemo(() => {
+    try {
+      return sessionStorage.getItem(PREVIEW_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }, []);
+}
+
+/** Barra superior: només en mode «Mira com ho rebrà», per tornar a la postal. */
+function PreviewBar() {
   return (
-    <motion.div
-      className="fixed inset-0 z-50 overflow-y-auto bg-white [--u:clamp(4px,min(1.9vw,1.15vh),8px)]"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="El teu regal"
-    >
-      <button type="button" onClick={onClose} aria-label="Tanca" className="fixed right-3 top-[max(12px,env(safe-area-inset-top))] z-10 grid h-11 w-11 place-items-center text-[26px] text-muted hover:text-ink">
-        ×
+    <div className="fixed inset-x-0 top-0 z-30 flex h-10 items-center justify-between bg-coral px-4 pr-16 font-pixel text-[15px] text-white">
+      <span>Vista prèvia</span>
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            sessionStorage.removeItem(PREVIEW_KEY);
+          } catch {
+            /* ignora */
+          }
+          navigate('/postal');
+        }}
+        className="min-h-[36px] underline underline-offset-4"
+      >
+        ← Torna a editar
       </button>
-      <div className="flex min-h-full items-center justify-center px-5 py-14">
-        <GiftPaper gift={tio.gift} />
-      </div>
-    </motion.div>
+    </div>
   );
 }
 
 export default function Receive() {
+  const reduce = useReducedMotion();
+  const preview = usePreview();
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
     const on = () => setHash(window.location.hash);
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const tio = useMemo(() => decodeTio(hash), [hash]);
-  const [help, setHelp] = useState(false);
-  const [open, setOpen] = useState(false);
-  const scope = 't' + hash.slice(1, 25);
-  const [splash, setSplash] = useState(() => !splashSeen(scope));
+  const gift = useMemo(() => decodeGift(hash), [hash]);
 
-  if (!tio)
+  const [stage, setStage] = useState<Stage>('intro');
+  const [hits, setHits] = useState(0);
+  const [line, setLine] = useState<string | null>(null);
+  const [boxOpen, setBoxOpen] = useState(false);
+  const [toast, setToast] = useToast();
+  const [busy, setBusy] = useState(false);
+  const hitsRef = useRef(0);
+
+  useEffect(() => {
+    setStage('intro');
+    setHits(0);
+    hitsRef.current = 0;
+    setBoxOpen(false);
+  }, [hash]);
+
+  const need = gift?.hits ?? 1;
+  const done = hits >= need;
+
+  const onHit = useCallback((): HitResult => {
+    if (hitsRef.current >= need) return null;
+    hitsRef.current += 1;
+    const n = hitsRef.current;
+    setHits(n);
+    if (n >= need) {
+      setLine('Ha cagat un regal!');
+      return 'gift';
+    }
+    setLine(n === need - 1 ? 'L’últim! Caga tió!' : CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+    return 'item';
+  }, [need]);
+
+  const openGift = () => {
+    if (stage !== 'play') return;
+    setStage('opening');
+    window.setTimeout(() => {
+      setBoxOpen(true);
+      sfxTada();
+    }, reduce ? 0 : 700);
+    window.setTimeout(() => setStage('postal'), reduce ? 300 : 1700);
+  };
+
+  const shareImage = async () => {
+    if (!gift || busy) return;
+    setBusy(true);
+    try {
+      const r = await sharePostalImage(gift);
+      if (r === 'downloaded') setToast('Imatge descarregada!');
+    } catch {
+      setToast('No s’ha pogut crear la imatge');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeYours = () => {
+    try {
+      sessionStorage.removeItem(PREVIEW_KEY);
+    } catch {
+      /* ignora */
+    }
+    navigate(preview ? '/postal' : '/');
+  };
+
+  if (!gift)
     return (
-      <div className="flex min-h-dvh flex-col bg-white text-ink">
-        <Header onHelp={() => setHelp(true)} />
-        <main className="mx-auto max-w-[560px] px-5 py-16 text-center">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em]">Aquest tió s’ha perdut pel bosc.</h1>
-          <p className="mt-3 text-[15px] text-muted">L’enllaç no és complet o no és vàlid. Demana a qui te l’ha enviat que te’l torni a passar.</p>
-          <a href="/" className="mt-8 inline-flex h-12 items-center gap-3 bg-red px-5 text-[14px] font-medium text-white">
-            Fes el teu tió <span aria-hidden>↗</span>
-          </a>
-        </main>
-        <HowTo open={help} onClose={() => setHelp(false)} />
-      </div>
+      <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col items-center justify-center px-6 text-center">
+        <h1 className="font-goth text-[56px] leading-[0.95] text-coral">Aquest tió s’ha perdut pel bosc</h1>
+        <p className="mt-4 text-[17px] italic text-ink">L’enllaç no és complet. Demana a qui te l’ha enviat que te’l torni a passar.</p>
+        <div className="mt-8 w-full">
+          <PixelButton onClick={() => navigate('/')}>Fes el teu regal</PixelButton>
+        </div>
+      </main>
     );
 
+  const t = TIOS[gift.tio] ?? TIOS[0];
+  const from = gift.from.trim();
+
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
-      <Header onHelp={() => setHelp(true)} />
-      <main className="flex flex-1 flex-col px-5 pb-8 pt-2 sm:px-8 lg:min-h-0 lg:px-10 lg:pb-7">
-        <div className="max-w-[640px]">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Algú t’ha amagat un regal.</h1>
-          <p className="mt-1 text-[14px] text-muted">Dona-li uns bons cops de pal al tió… i que cagui!</p>
-        </div>
-        <RecipientStage tio={tio} onOpenGift={() => setOpen(true)} className="mt-4 aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1" />
-      </main>
-      <AnimatePresence>{open && <GiftReveal tio={tio} onClose={() => setOpen(false)} />}</AnimatePresence>
-      <HowTo open={help} onClose={() => setHelp(false)} />
-      <Splash open={splash} onClose={() => setSplash(false)} cta="Fes cagar el tió" scope={scope} />
+    <div style={{ '--pv': preview ? '40px' : '0px' } as React.CSSProperties}>
+      {preview && <PreviewBar />}
+      <AnimatePresence mode="wait">
+        {stage === 'intro' && (
+          <motion.main
+            key="intro"
+            exit={{ opacity: 0 }}
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
+          >
+            <motion.h1
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center font-goth text-[clamp(64px,19.5vw,120px)] leading-[0.82] text-coral"
+            >
+              Tens un
+              <br />
+              regal!
+            </motion.h1>
+            <motion.img
+              src={t.src}
+              alt={`Tió: ${t.label}`}
+              className="pixelated mx-auto mt-[4vh] h-auto w-[78%] max-w-[340px]"
+              animate={reduce ? undefined : { rotate: [0, -1.5, 1.5, 0], y: [0, -3, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity }}
+            />
+            <p className="mt-5 text-balance text-center text-[clamp(22px,6.6vw,30px)] italic leading-[1.15] text-coral">
+              {from ? `${from} t’ha amagat un regal dins el tió` : 'Algú t’ha amagat un regal dins el tió'}
+            </p>
+            <div className="min-h-4 flex-1" />
+            <p className="mb-3 text-center text-[15px] italic text-ink/70">
+              Agafa el pal i pica’l {gift.hits} {gift.hits === 1 ? 'cop' : 'cops'}.
+            </p>
+            <PixelButton
+              onClick={() => {
+                unlockAudio();
+                setStage('play');
+              }}
+            >
+              Fes cagar el tió
+            </PixelButton>
+          </motion.main>
+        )}
+
+        {(stage === 'play' || stage === 'opening') && (
+          <motion.main
+            key="play"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
+          >
+            <div className="text-center" aria-live="polite">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={done ? 'done' : line ?? 'start'}
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className="font-goth text-[clamp(52px,16vw,84px)] leading-[0.9] text-coral"
+                >
+                  {done ? 'Ha cagat un regal!' : line ?? 'Pica el tió!'}
+                </motion.p>
+              </AnimatePresence>
+              <p className="mt-3 text-[17px] italic text-ink">
+                {done ? 'Toca el regal per obrir-lo' : `Queden ${need - hits} ${need - hits === 1 ? 'cop' : 'cops'}`}
+              </p>
+            </div>
+
+            <div className="flex flex-1 items-center">
+              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} keepDrops className="aspect-[10/9] w-full" />
+            </div>
+
+            {/* Comptador de cops en píxels */}
+            <div className="flex flex-wrap justify-center gap-1.5 pb-2" aria-label={`${hits} de ${need} cops`}>
+              {Array.from({ length: need }, (_, i) => (
+                <span key={i} className={`h-2.5 w-2.5 transition-colors ${i < hits ? 'bg-coral' : 'bg-coral/20'}`} />
+              ))}
+            </div>
+          </motion.main>
+        )}
+      </AnimatePresence>
+
+      {/* Obrir el regal: capsa gran que tremola, salta la tapa i surt la postal */}
+      <AnimatePresence>
+        {stage === 'opening' && (
+          <motion.div
+            key="opening"
+            className="fixed inset-0 z-40 grid place-items-center bg-cream/95"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="relative w-[56%] max-w-[260px]"
+              initial={{ scale: 0.6 }}
+              animate={reduce ? { scale: 1 } : { scale: 1, rotate: boxOpen ? 0 : [0, -5, 5, -5, 5, 0] }}
+              transition={{ duration: 0.6 }}
+            >
+              <GiftBox open={boxOpen} className="h-auto w-full" />
+              {boxOpen &&
+                !reduce &&
+                Array.from({ length: 10 }, (_, i) => {
+                  const a = (i / 10) * Math.PI * 2;
+                  return (
+                    <motion.img
+                      key={i}
+                      src={FLAKE_SRC}
+                      alt=""
+                      className="pixelated absolute left-1/2 top-[38%] w-5"
+                      initial={{ x: 0, y: 0, opacity: 1, scale: 0.5 }}
+                      animate={{ x: Math.cos(a) * 130, y: Math.sin(a) * 130 - 40, opacity: 0, scale: 1.4 }}
+                      transition={{ duration: 0.9, ease: 'easeOut' }}
+                    />
+                  );
+                })}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {stage === 'postal' && (
+        <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(56px,env(safe-area-inset-top))+var(--pv,0px))]">
+          <motion.div
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 140, scaleY: 0.15, scaleX: 0.6 }}
+            animate={{ opacity: 1, y: 0, scaleY: 1, scaleX: 1 }}
+            transition={{ type: 'spring', bounce: 0.25, duration: 0.8 }}
+            style={{ originY: 1 }}
+          >
+            <Postal gift={gift} placeholders={false} className="min-h-[min(118vw,580px)]" />
+          </motion.div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-6 flex flex-col items-center gap-3">
+            <PixelButton onClick={shareImage} disabled={busy}>
+              {busy ? 'Preparant…' : 'Comparteix la postal'}
+            </PixelButton>
+            <p className="mt-2 text-center text-[16px] italic text-ink">I ara, torna-li el regal:</p>
+            <PixelButton variant="ghost" onClick={makeYours}>
+              Fes el teu regal
+            </PixelButton>
+            <GothLink
+              onClick={() => {
+                setHits(0);
+                hitsRef.current = 0;
+                setLine(null);
+                setBoxOpen(false);
+                setStage('play');
+              }}
+              className="text-[22px]"
+            >
+              Torna a picar el tió
+            </GothLink>
+          </motion.div>
+          <Toast text={toast} />
+        </main>
+      )}
     </div>
   );
 }

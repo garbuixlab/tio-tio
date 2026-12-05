@@ -1,12 +1,19 @@
-# Tió, tió! · Nadal en píxels
+# Caga tió · Bon Nadal
 
-Vesteix el teu tió, atipa'l i amaga-hi una sorpresa per a qui tu vulguis. Un enllaç, uns bons cops de pal… i caga tió!
+Envia el teu missatge de Nadal fent cagar el tió. Mobile first (l'escriptori, després).
 
-- **01 Crea**: racó (casa, bosc, neu, nit), manta, llums, catifa i una mica de teca.
-- **02 Comparteix**: la sorpresa (enllaç, imatge i missatge) viatja codificada dins l'enllaç (`/t#…`). Sense servidor ni comptes: el fragment no arriba mai al servidor.
-- **03 Fes-lo cagar**: qui rep l'enllaç pica el tió fins que caga el regal.
+- **/** Portada: «Bon Nadal», el tió (es pot picar amb el pal), neu i la tonada de «Caga tió».
+- **/crea** Configura el regal: títol, text, nom, quants cops i quin tió.
+- **/postal** Resultat: la postal, mida del títol, copiar l'enllaç i «Mira com ho rebrà».
+- **/t#…** Qui rep: pica el tió (caga coses a l'atzar) fins que caga el regal → s'obre → postal → compartir la imatge o fer el teu regal.
 
-Fet per [Garbuix](https://garbuix.site). Vite + React + TypeScript + Tailwind + Framer Motion.
+Tot el regal viatja dins el fragment de l'enllaç (`/t#…`): sense servidor ni comptes.
+
+Codi:
+- `src/views/` les 4 pantalles · `src/components/` neu, pal+tió (`TioStage`), postal, regal que s'obre.
+- `src/lib/sound.ts` música 8 bits (Web Audio) i efectes; la melodia és editable a `MELODY`.
+- `src/lib/postalImage.ts` genera el PNG 1080×1350 per compartir a xarxes.
+- `public/SVG/` els vectors del disseny. La versió anterior és a la branca `main`.
 
 ```bash
 npm install

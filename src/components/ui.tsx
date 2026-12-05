@@ -1,133 +1,193 @@
-/* Peces comunes (disseny net: blanc, negre i accent vermell). */
-import { useEffect, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { isSoundOn, onSoundChange, setSound } from '../lib/sound';
 
+/** Cantonades esglaonades (pixel art). */
+export const notch = (u = '6px') =>
+  `polygon(0 ${u},${u} ${u},${u} 0,calc(100% - ${u}) 0,calc(100% - ${u}) ${u},100% ${u},100% calc(100% - ${u}),calc(100% - ${u}) calc(100% - ${u}),calc(100% - ${u}) 100%,${u} 100%,${u} calc(100% - ${u}),0 calc(100% - ${u}))`;
 
-/**
- * Capçalera: títol, passos (si n'hi ha) i «Com funciona?».
- * Passos: indicador seqüencial sempre visible (també al mòbil): fet ✓ · actual (vermell) · pendent; «Pas n de N».
- */
-export function Header({ steps = [], step, reach = 0, onStep, onHelp }: { steps?: readonly string[]; step?: number; reach?: number; onStep?: (i: number) => void; onHelp: () => void }) {
+type BtnProps = { children: ReactNode; onClick?: () => void; disabled?: boolean; className?: string; variant?: 'solid' | 'ghost'; type?: 'button' | 'submit' };
+
+/** Botó principal: Pixelify Sans, majúscules, coral, cantonades esglaonades. */
+export function PixelButton({ children, onClick, disabled, className = '', variant = 'solid', type = 'button' }: BtnProps) {
+  const solid = variant === 'solid';
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pb-3 pt-[max(20px,env(safe-area-inset-top))] sm:px-8 lg:px-10 lg:pt-7 short:pt-5 xshort:pb-2 xshort:pt-3">
-      <a href="/" className="font-display text-[30px] leading-none text-red sm:text-[40px] xl:text-[48px] short:text-[38px] xshort:text-[30px]">
-        El tió de Nadal
-      </a>
-      <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:gap-6">
-        {step !== undefined && steps.length > 0 && (
-          <nav aria-label={`Pas ${step + 1} de ${steps.length}`}>
-            <ol className="flex items-center">
-              {steps.map((s, i) => {
-                const done = i < step;
-                const now = i === step;
-                const can = i <= Math.max(reach, step);
-                return (
-                  <li key={s} className="flex items-center">
-                    {i > 0 && (
-                      <span className="mx-1.5 h-[2px] w-6 overflow-hidden rounded-full bg-line sm:w-10" aria-hidden>
-                        <span className={`block h-full bg-ink transition-transform duration-300 ease-out ${done || now ? 'translate-x-0' : '-translate-x-full'}`} />
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={!can}
-                      onClick={() => onStep?.(i)}
-                      aria-current={now ? 'step' : undefined}
-                      className="group flex h-10 items-center gap-2 rounded-full pr-2 text-[13px] transition-transform duration-100 active:scale-[0.97] disabled:cursor-not-allowed"
-                    >
-                      <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-colors ${
-                          now ? 'bg-red text-white' : done ? 'bg-ink text-white' : 'border-2 border-line text-muted'
-                        }`}
-                      >
-                        {done ? '✓' : i + 1}
-                      </span>
-                      <span className={`${now ? 'font-semibold text-ink' : done ? 'text-ink group-hover:underline' : 'text-muted'} ${now ? '' : 'hidden sm:inline'}`}>{s}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-        )}
-        <button type="button" onClick={onHelp} className="ml-auto flex h-10 items-center gap-1 px-1 text-[12px] text-ink hover:text-red">
-          Com funciona? <span aria-hidden>↗</span>
-        </button>
-      </div>
-    </header>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      style={{ clipPath: notch('8px') }}
+      className={`relative grid h-[60px] w-full place-items-center px-6 font-pixel text-[22px] font-semibold uppercase tracking-[0.06em] transition-[transform,background-color] duration-100 active:scale-[0.97] disabled:opacity-40 ${
+        solid ? 'bg-coral text-white hover:bg-coral-dark' : 'bg-coral-soft text-coral hover:bg-[#FFCBC7]'
+      } ${className}`}
+    >
+      {children}
+    </button>
   );
 }
 
-export const Label = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => (
-  <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em] text-ink/70">
-    <span>{children}</span>
-    {aside && <span className="text-muted">{aside}</span>}
-  </div>
-);
+/** Enllaç secundari amb la gòtica (p. ex. «Com funciona?»). */
+export function GothLink({ children, onClick, className = '' }: { children: ReactNode; onClick?: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`min-h-[44px] px-3 font-goth text-[26px] leading-none text-coral underline-offset-4 hover:underline ${className}`}>
+      {children}
+    </button>
+  );
+}
 
-/** Full modal: enfosqueix el fons (apple-design §12) i entra amb spring; al mòbil, des de baix. */
-export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
-  const reduce = useReducedMotion();
+/** Botó de so (altaveu en píxels). */
+export function SoundToggle({ className = '' }: { className?: string }) {
+  const [on, setOn] = useState(isSoundOn);
   useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [open, onClose]);
+    const off = onSoundChange(setOn);
+    return () => {
+      off();
+    };
+  }, []);
+  return (
+    <button
+      type="button"
+      onClick={() => setSound(!on)}
+      aria-label={on ? 'Silencia la música' : 'Activa la música'}
+      aria-pressed={on}
+      className={`grid h-11 w-11 place-items-center bg-cream/85 text-coral ${className}`}
+      style={{ clipPath: notch('4px') }}
+    >
+      <svg viewBox="0 0 12 12" width="22" height="22" className="pixelated" fill="currentColor" aria-hidden>
+        <rect x="1" y="4" width="2" height="4" />
+        <rect x="3" y="3" width="1" height="6" />
+        <rect x="4" y="2" width="1" height="8" />
+        <rect x="5" y="1" width="1" height="10" />
+        {on ? (
+          <>
+            <rect x="7" y="5" width="1" height="2" />
+            <rect x="8" y="3" width="1" height="1" />
+            <rect x="8" y="8" width="1" height="1" />
+            <rect x="9" y="4" width="1" height="4" />
+            <rect x="10" y="2" width="1" height="1" />
+            <rect x="10" y="9" width="1" height="1" />
+            <rect x="11" y="3" width="1" height="6" />
+          </>
+        ) : (
+          <>
+            <rect x="7" y="4" width="1" height="1" />
+            <rect x="8" y="5" width="1" height="1" />
+            <rect x="9" y="6" width="1" height="1" />
+            <rect x="10" y="7" width="1" height="1" />
+            <rect x="10" y="4" width="1" height="1" />
+            <rect x="9" y="5" width="1" height="1" />
+            <rect x="8" y="6" width="1" height="1" />
+            <rect x="7" y="7" width="1" height="1" />
+          </>
+        )}
+      </svg>
+    </button>
+  );
+}
+
+/** Fletxa enrere en píxels. */
+export function BackButton({ onClick, label = 'Enrere' }: { onClick: () => void; label?: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} className="grid h-11 w-11 place-items-center text-coral">
+      <svg viewBox="0 0 10 10" width="20" height="20" className="pixelated" fill="currentColor" aria-hidden>
+        <rect x="1" y="4" width="8" height="2" />
+        <rect x="2" y="3" width="2" height="4" />
+        <rect x="3" y="2" width="2" height="1" />
+        <rect x="3" y="7" width="2" height="1" />
+        <rect x="4" y="1" width="1" height="1" />
+        <rect x="4" y="8" width="1" height="1" />
+      </svg>
+    </button>
+  );
+}
+
+/** Petit avís flotant («Enllaç copiat!»). */
+export function Toast({ text }: { text: string | null }) {
   return (
     <AnimatePresence>
-      {open && (
+      {text && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 sm:items-center sm:p-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+          role="status"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
         >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={title}
-            initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
-            transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-            className={`max-h-[90dvh] w-full overflow-y-auto bg-white p-6 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_20px_60px_rgb(0_0_0/0.18)] ${wide ? 'max-w-[880px]' : 'max-w-[480px]'}`}
-          >
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>
-              <button type="button" aria-label="Tanca" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center text-[22px] text-muted hover:text-ink">
-                ×
-              </button>
-            </div>
-            {children}
-          </motion.div>
+          <span style={{ clipPath: notch('4px') }} className="bg-ink px-4 py-2.5 font-pixel text-[16px] text-white">
+            {text}
+          </span>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
+export function useToast() {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    if (!text) return;
+    const t = window.setTimeout(() => setText(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  return [text, setText] as const;
+}
+
+/** Full inferior «Com funciona?». */
 export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open, onClose]);
   const steps = [
-    ['El teu tió', 'Tria l’escenari, la manta i el caràcter. Cada aliment que li donis és un cop que haurà de fer qui el rebi.'],
-    ['El regal', 'Un títol, un missatge i, si vols, fins a 3 imatges. Pots provar-ho abans d’enviar-ho.'],
-    ['Comparteix', "Envia l'enllaç. El regal queda amagat fins que el tió el caga."],
-    ['Fes-lo cagar', 'Qui el rebi li dona cops de pal fins que caga el regal… i el pot obrir.'],
+    ['Escriu el regal', 'Posa-hi un títol, unes paraules i el teu nom. Tria quin tió el portarà.'],
+    ['Envia l’enllaç', 'Copia l’enllaç i passa’l a qui vulguis. Tot viatja dins l’enllaç, sense comptes.'],
+    ['Caga tió!', 'Qui el rep haurà de picar el tió amb el pal fins que cagui el regal i descobreixi la teva postal.'],
   ];
   return (
-    <Sheet open={open} onClose={onClose} title="Com funciona?">
-      <ol className="flex flex-col gap-4">
-        {steps.map(([t, d], i) => (
-          <li key={t} className="flex gap-3">
-            <span className="font-display text-[18px] leading-6 text-red">0{i + 1}</span>
-            <span>
-              <span className="block text-[15px] font-medium">{t}</span>
-              <span className="block text-[14px] leading-snug text-muted">{d}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </Sheet>
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-50 flex items-end justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <button type="button" aria-label="Tanca" onClick={onClose} className="absolute inset-0 bg-ink/30" />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="howto-title"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
+            className="relative w-full max-w-[480px] bg-cream px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-6"
+            style={{ clipPath: 'polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% 100%,0 100%)' }}
+          >
+            <div className="flex items-start justify-between">
+              <h2 id="howto-title" className="font-goth text-[40px] leading-none text-coral">
+                Com funciona?
+              </h2>
+              <button type="button" onClick={onClose} aria-label="Tanca" className="-mr-2 -mt-2 grid h-11 w-11 place-items-center font-pixel text-[28px] text-coral">
+                ×
+              </button>
+            </div>
+            <ol className="mt-5 space-y-4">
+              {steps.map(([t, d], i) => (
+                <li key={t} className="flex gap-4">
+                  <span style={{ clipPath: notch('3px') }} className="grid h-9 w-9 shrink-0 place-items-center bg-coral font-pixel text-[18px] text-white">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <p className="font-goth text-[24px] leading-tight text-coral">{t}</p>
+                    <p className="mt-0.5 text-[15px] italic leading-snug text-ink/80">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <PixelButton className="mt-6" onClick={onClose}>
+              Som-hi!
+            </PixelButton>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

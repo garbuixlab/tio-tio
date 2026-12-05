@@ -1,9 +1,8 @@
 /*
- * Enllaç del tió: tota la configuració va codificada al fragment (#), sense servidor.
- * El fragment no s'envia mai al servidor; el regal només el veu qui té l'enllaç.
- * Format: /t#<base64url(JSON)>. Tot es valida en llegir-lo (mai no es confia en l'enllaç).
+ * L'enllaç del regal: tot va codificat al fragment (#), sense servidor ni comptes.
+ * Format: /t#<base64url(JSON)>. Tot es valida en llegir-lo (mai no ens fiem de l'enllaç).
  */
-import { TITLE_MAX, FOOD_MAX, FOODS, IMAGE_MAX_CHARS, IMAGES_MAX, MANTES, MESSAGE_MAX, MODES, SCENES, type Food, type Mode, type SharedTio } from './model';
+import { clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, SCALE_MAX, SCALE_MIN, TIOS, TITLE_MAX, type Gift } from './model';
 
 const toB64Url = (s: string) => {
   const bytes = new TextEncoder().encode(s);
@@ -17,58 +16,39 @@ const fromB64Url = (s: string) => {
   return new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0)));
 };
 
-/** Només http(s): res de javascript:, data:… */
-export function safeUrl(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const u = new URL(raw.trim());
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
-  } catch {
-    return undefined;
-  }
+export function encodeGift(g: Gift): string {
+  return toB64Url(
+    JSON.stringify({
+      v: 3,
+      h: g.title.trim(),
+      t: g.message.trim() || undefined,
+      f: g.from.trim() || undefined,
+      n: g.hits,
+      m: g.tio,
+      s: g.scale === 1 ? undefined : Math.round(g.scale * 100) / 100,
+    }),
+  );
 }
 
-/** Imatge pujada (data:image/jpeg|webp|png en base64, amb mida màxima) o enllaç http(s). */
-export function safeImage(raw: unknown): string | undefined {
-  if (typeof raw !== 'string' || !raw) return undefined;
-  if (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(raw)) return raw.length <= IMAGE_MAX_CHARS ? raw : undefined;
-  return safeUrl(raw);
-}
-
-export function encodeTio(t: SharedTio): string {
-  const compact = {
-    v: 2,
-    s: t.scene,
-    m: t.manta,
-    o: t.mode === 'actiu' ? 1 : 0,
-    a: t.ate.slice(0, FOOD_MAX),
-    h: t.gift.title || undefined,
-    u: t.gift.url || undefined,
-    i: t.gift.images.length ? t.gift.images.slice(0, IMAGES_MAX) : undefined,
-    t: t.gift.message,
-  };
-  return toB64Url(JSON.stringify(compact));
-}
-
-export function decodeTio(hash: string): SharedTio | null {
+export function decodeGift(hash: string): Gift | null {
   try {
     const o = JSON.parse(fromB64Url(hash.replace(/^#/, ''))) as Record<string, unknown>;
-    if (o.v !== 1 && o.v !== 2) return null;
-    const scene = SCENES.includes(o.s as never) ? (o.s as SharedTio['scene']) : 'casa';
-    const manta = Number.isInteger(o.m) && (o.m as number) >= 0 && (o.m as number) < MANTES.length ? (o.m as number) : 0;
-    const mode: Mode = o.o === 1 ? MODES[1] : MODES[0];
-    const ate = Array.isArray(o.a) ? (o.a.filter((f) => FOODS.includes(f as Food)) as Food[]).slice(0, FOOD_MAX) : [];
-    const message = typeof o.t === 'string' ? o.t.slice(0, MESSAGE_MAX) : '';
-    const title = typeof o.h === 'string' ? o.h.slice(0, TITLE_MAX) : undefined;
-    const url = safeUrl(typeof o.u === 'string' ? o.u : undefined);
-    // v1 portava una sola imatge (cadena); v2, una llista.
-    const rawImages = Array.isArray(o.i) ? o.i : o.i ? [o.i] : [];
-    const images = rawImages.map(safeImage).filter((x): x is string => !!x).slice(0, IMAGES_MAX);
-    if (!title && !message && !url && !images.length) return null;
-    return { scene, manta, mode, ate, gift: { title: title || undefined, url, images, message } };
+    if (o.v !== 3) return null;
+    const str = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '');
+    const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+    const title = str(o.h, TITLE_MAX);
+    if (!title.trim()) return null;
+    return {
+      title,
+      message: str(o.t, MESSAGE_MAX),
+      from: str(o.f, NAME_MAX),
+      hits: Math.round(clamp(num(o.n, 10), HITS_MIN, HITS_MAX)),
+      tio: Math.round(clamp(num(o.m, 0), 0, TIOS.length - 1)),
+      scale: clamp(num(o.s, 1), SCALE_MIN, SCALE_MAX),
+    };
   } catch {
     return null;
   }
 }
 
-export const linkFor = (t: SharedTio) => `${window.location.origin}/t#${encodeTio(t)}`;
+export const linkFor = (g: Gift) => `${window.location.origin}/t#${encodeGift(g)}`;
