@@ -73,7 +73,7 @@ export default function Receive() {
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">Algú t’ha amagat un regal.</h1>
           <p className="mt-1 text-[14px] text-muted">Dona-li uns bons cops de pal al tió… i que cagui!</p>
         </div>
-        <RecipientStage tio={tio} onOpenGift={() => setOpen(true)} className="mt-4 aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1" />
+        <RecipientStage tio={tio} onOpenGift={() => setOpen(true)} className="mt-4 aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1" />
       </main>
       <AnimatePresence>{open && <GiftReveal tio={tio} onClose={() => setOpen(false)} />}</AnimatePresence>
       <HowTo open={help} onClose={() => setHelp(false)} />

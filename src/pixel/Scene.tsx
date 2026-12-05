@@ -186,7 +186,7 @@ const PAL_GRIP = { x: PAL_W - 1.5, y: PAL_H - 1.5 };
 /** Mida del pal respecte de l'escena (una mica més petit que 1:1). */
 const PAL_SCALE = 0.8;
 
-function StickCursor({ x, y, px: scenePx, strikeKey, visible, flip, night }: { x: number; y: number; px: number; strikeKey: number; visible: boolean; flip: boolean; night: boolean }) {
+export function StickCursor({ x, y, px: scenePx, strikeKey, visible, flip, night }: { x: number; y: number; px: number; strikeKey: number; visible: boolean; flip: boolean; night: boolean }) {
   const px = scenePx * PAL_SCALE;
   const reduce = useReducedMotion();
   const swing = useAnimationControls();

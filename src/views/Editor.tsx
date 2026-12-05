@@ -10,7 +10,7 @@ import { useEditor } from '../lib/editor';
 import { linkFor } from '../lib/link';
 import { shrinkImage } from '../lib/image';
 import { DEFAULT_TITLE, TITLE_MAX, FOOD_MAX, FOODS, HAPPY_LABEL, IMAGES_MAX, MANTES, MESSAGE_MAX, SCENES, happiness, hitsFor, type Food, type Mode, type Scene as SceneId, type SharedTio } from '../lib/model';
-import Scene from '../pixel/Scene';
+import Scene from '../pixel/StitchScene';
 import { Pix } from '../pixel/Pix';
 import { CAVA, LLET, MANDARINA, NEULES, TORRO, type Sprite } from '../pixel/sprites';
 import { PATTERNS } from '../pixel/tio';
@@ -210,8 +210,8 @@ export default function Editor() {
   const phaseTio = (
     <>
       {/* Escena en directe */}
-      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="El teu tió">
-        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
+      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line bg-white p-3 sm:p-4 sticky top-0 z-20 rounded-t-none border-t-0 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.25)] lg:static lg:rounded-t-[20px] lg:border-t lg:shadow-none lg:order-2 lg:min-h-0 lg:p-5" aria-label="El teu tió">
+        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1">
           <Scene look={look} mood={chewing ? 'chew' : 'idle'} hitKey={hitKey} onHit={tryHit} label={says} happy={happy} />
         </div>
         <div className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3">
@@ -233,7 +233,7 @@ export default function Editor() {
           </div>
 
           <Section n={1} title="Escenari">
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
               {SCENES.map((sc) => (
                 <Choice key={sc} on={s.scene === sc} label={SCENE_LABEL[sc]} onClick={() => dispatch({ type: 'look', patch: { scene: sc } })}>
                   <span className={`grid h-full w-full place-items-center ${sc === 'nit' ? 'bg-ink text-white' : 'bg-[#E4E4E4] text-ink'}`}><PxIcon svg={SCENE_ICON[sc]} className="h-4 w-4" /></span>
@@ -243,7 +243,7 @@ export default function Editor() {
           </Section>
 
           <Section n={2} title="Manta">
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
               {MANTES.map((m, i) => (
                 <Choice key={m.id} on={s.manta === i} label={m.label} onClick={() => dispatch({ type: 'look', patch: { manta: i } })}>
                   <MantaSwatch manta={m.id} />
@@ -342,7 +342,7 @@ export default function Editor() {
   const phaseGift = (
     <>
       {/* Simulador: exactament el que veurà qui el rebi */}
-      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line p-3 sm:p-4 lg:order-2 lg:min-h-0 lg:p-5" aria-label="Simulador">
+      <motion.section {...fade} className="order-1 flex flex-col rounded-[20px] border border-line bg-white p-3 sm:p-4 sticky top-0 z-20 rounded-t-none border-t-0 shadow-[0_8px_16px_-12px_rgb(0_0_0/0.25)] lg:static lg:rounded-t-[20px] lg:border-t lg:shadow-none lg:order-2 lg:min-h-0 lg:p-5" aria-label="Simulador">
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="text-[13px] font-medium">
             Així ho veurà qui el rebi <span className="text-muted">· prova-ho</span>
@@ -351,7 +351,7 @@ export default function Editor() {
             ↺ Torna a començar
           </button>
         </div>
-        <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/10] lg:aspect-auto lg:min-h-0 lg:flex-1">
+        <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-0 lg:flex-1">
           <RecipientStage tio={draft} resetKey={simKey} onOpenGift={() => setSimOpen(true)} className="absolute inset-0" />
           <AnimatePresence>
             {simOpen && (
@@ -451,7 +451,7 @@ export default function Editor() {
     <div className="flex min-h-dvh flex-col bg-white text-ink lg:h-dvh lg:overflow-hidden">
       <Header steps={STEPS} step={phase} reach={n > 0 ? 1 : 0} onStep={(i) => go(i as 0 | 1)} onHelp={() => setHelp(true)} />
 
-      <main className="grid flex-1 gap-6 px-5 pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[420px_minmax(0,1fr)] short:pb-4">
+      <main className="flex flex-1 flex-col gap-6 px-5 lg:grid pb-6 pt-2 sm:px-8 lg:min-h-0 lg:grid-cols-[minmax(460px,5fr)_minmax(0,6fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-7 xl:grid-cols-[minmax(520px,5fr)_minmax(0,6fr)] short:pb-4">
         {phase === 0 ? phaseTio : phaseGift}
       </main>
 

@@ -6,7 +6,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { happiness, hitsFor, type Food, type SharedTio, DEFAULT_TITLE } from '../lib/model';
-import Scene, { type Drop } from '../pixel/Scene';
+import type { Drop } from '../pixel/Scene';
+import Scene from '../pixel/StitchScene';
 import { Pix } from '../pixel/Pix';
 import { CAPSA } from '../pixel/sprites';
 
