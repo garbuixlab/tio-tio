@@ -39,7 +39,7 @@ function StepButton({ onStep, label, children, disabled }: { onStep: () => void;
       onPointerCancel={stop}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onStep())}
       style={{ clipPath: CLIP }}
-      className="grid h-11 w-11 shrink-0 touch-none place-items-center bg-coral font-pixel text-[26px] font-semibold leading-none text-ink transition-transform active:scale-95 disabled:opacity-30"
+      className="grid h-11 w-11 shrink-0 touch-none place-items-center bg-coral-button font-pixel text-[26px] font-semibold leading-none text-white transition-transform active:scale-95 disabled:opacity-30"
     >
       {children}
     </button>

@@ -7,7 +7,8 @@ export default {
       colors: {
         cream: '#FFF8EB',
         paper: '#FFFFFF',
-        coral: { DEFAULT: '#FF716C', dark: '#E8544F', soft: '#FFD9D6', ghost: '#F6CFCB' },
+        coral: { DEFAULT: '#FF716C', dark: '#E8544F', // botons amb text blanc: prou contrast per a text gran i negreta (3,1:1)
+          button: '#EB6863', 'button-hover': '#D65F5B', soft: '#FFD9D6', ghost: '#F6CFCB' },
         ink: '#2B201E',
         muted: '#8C7B77',
       },
