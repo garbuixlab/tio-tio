@@ -4,7 +4,7 @@
  *  - usePixel: mida del píxel segons la pantalla (sempre un enter, perquè els contorns siguin nets).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { TREE, TREE_PERIOD } from '../lib/pixelart';
+import { TREE_PERIOD, treeFor } from '../lib/pixelart';
 
 export function runsPath(rows: readonly string[], ox = 0, oy = 0): string {
   let d = '';
@@ -48,7 +48,6 @@ export function useSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-const TREE_H = TREE.length;
 
 /**
  * Bosc verd (l'arbre del disseny repetit): omple el contenidor amb píxels de mida `p`.
@@ -58,9 +57,9 @@ export function PixelForest({ p, className = '' }: { p: number; className?: stri
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const cols = Math.ceil(w / p) + TREE_PERIOD;
   const rows = Math.floor(h / p);
-  const top = Math.max(0, TREE_H - rows);
-  const tree = runsPath(TREE.slice(top));
-  const visible = TREE_H - top;
+  const treeRows = treeFor(rows);
+  const tree = runsPath(treeRows);
+  const visible = treeRows.length;
   const n = Math.ceil(cols / TREE_PERIOD) + 1;
   // Centrat: un arbre al mig de la pantalla.
   const offset = Math.round((Math.ceil(w / p) - (n * TREE_PERIOD - 2)) / 2);

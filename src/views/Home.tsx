@@ -4,7 +4,8 @@
  */
 import { motion } from 'framer-motion';
 import TioStage from '../components/TioStage';
-import { PixelButton } from '../components/ui';
+import { HowTo, PixelButton } from '../components/ui';
+import { useState } from 'react';
 import { PixelForest, usePixel, useSize } from '../components/PixelArt';
 import Footer from '../components/Footer';
 import { navigate } from '../lib/router';
@@ -19,8 +20,9 @@ const HOME_TIO = (() => {
   } catch {
     /* sense localStorage: tant és */
   }
+  // El primer cop que s'entra, sempre el clàssic; després, un de diferent cada vegada.
   const options = TIOS.map((_, i) => i).filter((i) => i !== last);
-  const pick = options[Math.floor(Math.random() * options.length)] ?? 0;
+  const pick = last < 0 ? 0 : options[Math.floor(Math.random() * options.length)] ?? 0;
   try {
     localStorage.setItem(KEY, String(pick));
   } catch {
@@ -35,6 +37,7 @@ const STAGE_ASPECT = 0.7;
 
 export default function Home() {
   const p = usePixel();
+  const [help, setHelp] = useState(false);
   const [area, size] = useSize<HTMLDivElement>();
   // El tió fa 55 píxels d'amplada: el col·loquem centrat però sempre sobre la retícula (múltiple de p).
   const tioW = 55 * p;
@@ -44,7 +47,7 @@ export default function Home() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="mx-auto w-full max-w-[480px] px-6 pt-[max(24px,env(safe-area-inset-top))]">
+        <div className="mx-auto w-full max-w-[480px] px-6 pt-[max(24px,env(safe-area-inset-top))] text-center">
           <motion.h1
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -53,12 +56,14 @@ export default function Home() {
           >
             El tió
           </motion.h1>
-          <p className="mt-3 text-balance text-[clamp(22px,min(7vw,3.6vh),32px)] italic leading-[1.1] text-ink">Envia el teu regal de Nadal fent cagar el tió</p>
-          <p className="mt-3 max-w-[340px] text-[14px] leading-snug text-ink">Tria el tió, defineix quants cops ha de rebre, escriu una postal i envia’l!</p>
+          <p className="mx-auto mt-3 max-w-[360px] text-balance text-[clamp(24px,min(7.4vw,3.8vh),34px)] italic leading-[1.1] text-ink">Envia el teu regal de Nadal fent cagar el tió</p>
+          <button type="button" onClick={() => setHelp(true)} className="mt-3 min-h-[44px] text-[16px] text-ink underline underline-offset-4 hover:text-coral">
+            Com funciona?
+          </button>
         </div>
 
         {/* Bosc + tió: ocupen tot l'espai que queda */}
-        <div ref={area} className="relative mt-4 min-h-0 flex-1">
+        <div ref={area} className="relative mt-2 min-h-0 flex-1">
           <PixelForest p={p} className="absolute inset-0" />
           {size.w > 0 && (
             <div className="absolute" style={{ width: stageW, height: stageH, left: tioLeft - 0.08 * stageW, bottom: -0.04 * stageH }}>
@@ -67,11 +72,12 @@ export default function Home() {
           )}
         </div>
 
-        <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-4">
+        <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-10">
           <PixelButton onClick={() => navigate('/crea')}>Comença</PixelButton>
         </div>
       </main>
       <Footer />
+      <HowTo open={help} onClose={() => setHelp(false)} />
     </div>
   );
 }

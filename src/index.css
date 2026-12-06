@@ -7,7 +7,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  @apply bg-cream font-serif text-ink antialiased;
+  @apply bg-cream font-sans text-ink antialiased;
+}
+/* Tota la cursiva va amb IBM Plex Serif Italic (com al disseny). */
+.italic {
+  font-family: 'IBM Plex Serif', Georgia, serif;
   overscroll-behavior-y: none;
 }
 :focus-visible {

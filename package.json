@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-serif": "^5.3.0",
     "@fontsource/jacquarda-bastarda-9": "^5.3.0",
     "@fontsource/pixelify-sans": "^5.1.0",

@@ -14,8 +14,10 @@ export default {
       fontFamily: {
         // Títols i destacats
         goth: ['"Jacquarda Bastarda 9"', 'serif'],
-        // Text
+        // Text en cursiva (destacats)
         serif: ['"IBM Plex Serif"', 'Georgia', 'serif'],
+        // Text general i botons
+        sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
         // Botons
         pixel: ['"Pixelify Sans"', 'ui-monospace', 'monospace'],
       },

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useRoute } from './lib/router';
 import { useDraft } from './lib/draft';
 import { unlockAudio } from './lib/sound';
-import Snow from './components/Snow';
 import { SoundToggle } from './components/ui';
 import Home from './views/Home';
 import Configure from './views/Configure';
@@ -31,7 +30,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-dvh bg-cream">
-      <Snow />
       <div className={`fixed right-[max(8px,env(safe-area-inset-right))] top-[max(8px,env(safe-area-inset-top))] z-40 ${route === 'rep' ? 'lg:hidden' : ''}`}>
         <SoundToggle />
       </div>

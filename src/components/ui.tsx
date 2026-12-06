@@ -18,7 +18,7 @@ export function PixelButton({ children, onClick, disabled, className = '', varia
       onClick={onClick}
       disabled={disabled}
       style={{ clipPath: notch('8px') }}
-      className={`relative grid h-[60px] w-full place-items-center px-6 font-pixel text-[22px] font-semibold uppercase tracking-[0.06em] transition-[transform,background-color] duration-100 active:scale-[0.97] disabled:opacity-40 ${
+      className={`relative grid h-[60px] w-full place-items-center px-6 font-sans text-[22px] font-medium uppercase tracking-[0.02em] transition-[transform,background-color] duration-100 active:scale-[0.97] disabled:opacity-40 ${
         solid ? 'bg-coral text-white hover:bg-coral-dark' : 'bg-coral-soft text-coral hover:bg-[#FFCBC7]'
       } ${className}`}
     >
@@ -173,11 +173,11 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
             <ol className="mt-5 space-y-4">
               {steps.map(([t, d], i) => (
                 <li key={t} className="flex gap-4">
-                  <span style={{ clipPath: notch('3px') }} className="grid h-9 w-9 shrink-0 place-items-center bg-coral font-pixel text-[18px] text-white">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center bg-coral text-[15px] font-medium text-white">
                     {i + 1}
                   </span>
                   <div>
-                    <p className="font-goth text-[24px] leading-tight text-coral">{t}</p>
+                    <p className="text-[15px] font-medium uppercase tracking-[0.02em] text-coral">{t}</p>
                     <p className="mt-0.5 text-[15px] italic leading-snug text-ink/80">{d}</p>
                   </div>
                 </li>
@@ -211,7 +211,7 @@ export function Count({ n, max }: { n: number; max: number }) {
 export function StepLabel({ n, children, className = '' }: { n: number; children: ReactNode; className?: string }) {
   return (
     <h2 className={`flex items-center gap-2 text-[15px] uppercase tracking-[0.02em] text-coral ${className}`}>
-      <span className="grid h-6 w-6 shrink-0 place-items-center bg-coral font-pixel text-[14px] text-white">{n}</span>
+      <span className="grid h-6 w-6 shrink-0 place-items-center bg-coral text-[14px] font-medium text-white">{n}</span>
       {children}
     </h2>
   );
