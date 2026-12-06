@@ -1,4 +1,4 @@
-/* Peu de pàgina: logo de Garbuix, enllaç a Rumia i xarxes de Garbuix (icones en pixel art, àrea tàctil de 44 px). */
+/* Peu de pàgina: logo de Garbuix, xarxes de Garbuix i, a la dreta de tot, l'enllaç a Rumia (icones en pixel art, àrea tàctil de 44 px). */
 import { GARBUIX_SRC } from '../lib/model';
 import { runsPath } from './PixelArt';
 
@@ -30,9 +30,6 @@ export default function Footer({ className = '' }: { className?: string }) {
       <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-2 pl-5 pr-2 pb-[env(safe-area-inset-bottom)]">
         <img src={GARBUIX_SRC} alt="Garbuix" className="h-5 w-auto brightness-0 invert" draggable={false} />
         <nav aria-label="Garbuix a la xarxa" className="flex items-center">
-          <a href={RUMIA_URL} {...ext} className="grid h-11 place-items-center px-3 text-[15px] font-semibold underline-offset-4 hover:underline">
-            Rumia
-          </a>
           {SOCIAL.map((s) => (
             <a key={s.href} href={s.href} {...ext} aria-label={s.label} title={s.label} className="grid h-11 w-11 place-items-center transition-opacity hover:opacity-80 active:scale-95">
               <svg viewBox="0 0 9 9" width={18} height={18} shapeRendering="crispEdges" aria-hidden>
@@ -40,6 +37,9 @@ export default function Footer({ className = '' }: { className?: string }) {
               </svg>
             </a>
           ))}
+          <a href={RUMIA_URL} {...ext} className="grid h-11 place-items-center pl-2 pr-3 text-[15px] font-semibold underline-offset-4 hover:underline">
+            Rumia
+          </a>
         </nav>
       </div>
     </footer>

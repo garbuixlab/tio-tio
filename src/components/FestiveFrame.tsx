@@ -52,15 +52,28 @@ export default function FestiveFrame({
   children,
   p = 4,
   className = '',
+  ratio,
 }: {
   children: (inner: { w: number; h: number }) => ReactNode;
   p?: number;
   className?: string;
+  /** Proporció fixa de l'interior (alçada / amplada), p. ex. 16/9 per a una pantalla de mòbil: el marc s'hi ajusta sencer. */
+  ratio?: number;
 }) {
   const [ref, size] = useSize<HTMLDivElement>();
-  // Tota l'amplada de la retícula; quadrat (1:1) si l'alçada ho permet.
-  const cols = Math.floor(size.w / p);
-  const rows = Math.min(cols, Math.floor(size.h / p));
+  let cols: number;
+  let rows: number;
+  if (ratio) {
+    // L'interior més gran amb aquesta proporció que hi cap.
+    const I2 = 2 * FRAME_INSET;
+    const ic = Math.max(0, Math.min(Math.floor(size.w / p) - I2, Math.floor((Math.floor(size.h / p) - I2) / ratio)));
+    cols = ic + I2;
+    rows = Math.round(ic * ratio) + I2;
+  } else {
+    // Tota l'amplada de la retícula; quadrat (1:1) si l'alçada ho permet.
+    cols = Math.floor(size.w / p);
+    rows = Math.min(cols, Math.floor(size.h / p));
+  }
   const ok = cols > 2 * FRAME_INSET + 4 && rows > 2 * FRAME_INSET + 4;
   // El text de sobre pot deixar el marc a mig píxel: el desplacem fins al píxel sencer perquè la retícula quedi neta.
   const box = useRef<HTMLDivElement>(null);

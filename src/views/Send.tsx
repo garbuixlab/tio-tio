@@ -1,21 +1,24 @@
 /*
- * Pantalla 3 — envia l'enllaç: simulador de tot el que veurà qui el rep (la pàgina real dins el marc nadalenc)
- * i el botó definitiu per copiar l'enllaç.
+ * Pantalla 3 — envia l'enllaç: simulador de tot el que veurà qui el rep (la pàgina real, en una pantalla de mòbil 9:16
+ * reduïda dins el marc nadalenc) i els botons per copiar-ne o enviar-ne l'enllaç. Sense scroll.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import FestiveFrame from '../components/FestiveFrame';
 import Footer from '../components/Footer';
-import { BackButton, GothLink, PixelButton, StepLabel, Toast, useToast } from '../components/ui';
+import { BackButton, PixelButton, StepLabel, Toast, useToast } from '../components/ui';
 import { usePixel } from '../components/PixelArt';
 import { encodeGift, linkFor } from '../lib/link';
 import { backTo, navigate } from '../lib/router';
 import type { Gift } from '../lib/model';
 import { PREVIEW_KEY } from './Result';
 
+/** Pantalla de mòbil de referència per al simulador (9:16). */
+const PHONE_W = 390;
+const PHONE_H = Math.round((PHONE_W * 16) / 9);
+
 export default function Send({ gift }: { gift: Gift }) {
   const p = usePixel();
   const [toast, setToast] = useToast();
-  const [run, setRun] = useState(0);
 
   // Sense títol no hi ha regal: torna a editar la postal.
   useEffect(() => {
@@ -48,29 +51,36 @@ export default function Send({ gift }: { gift: Gift }) {
       /* cancel·lat */
     }
   };
+  const canShare = typeof navigator.share === 'function';
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto w-full max-w-[480px] flex-1 px-6 pb-6 pt-[max(8px,env(safe-area-inset-top))]">
-        <div className="-ml-3 h-11">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))]">
+        <div className="-ml-3 h-11 shrink-0">
           <BackButton label="Torna a la postal" onClick={() => backTo('/postal')} />
         </div>
-        <StepLabel n={5}>Envia l’enllaç</StepLabel>
-        <p className="mt-1 text-[13px] italic text-ink/70">Així ho veurà qui el rebi. Prova-ho fins al final.</p>
-
-        <FestiveFrame p={p} className="mt-6 aspect-[9/16] w-full">
-          {() => <iframe key={run} title="Simulador de qui rep el regal" src={src} className="block h-full w-full border-0 bg-cream" />}
-        </FestiveFrame>
-        <div className="mt-2 text-center">
-          <GothLink onClick={() => setRun((r) => r + 1)} className="text-[20px]">
-            Torna a començar la prova
-          </GothLink>
+        <div className="flex shrink-0 items-baseline justify-between gap-3">
+          <StepLabel n={5}>Envia l’enllaç</StepLabel>
+          <p className="truncate text-[14px] italic text-ink">Així ho veurà</p>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2">
+        <FestiveFrame p={p} ratio={16 / 9} className="mt-3 min-h-0 flex-1">
+          {({ w }) => (
+            <div className="h-full w-full overflow-hidden bg-cream">
+              <iframe
+                title="Simulador de qui rep el regal"
+                src={src}
+                className="block origin-top-left border-0 bg-cream"
+                style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${w / PHONE_W})` }}
+              />
+            </div>
+          )}
+        </FestiveFrame>
+
+        <div className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col gap-2">
           <PixelButton onClick={copy}>Copia l’enllaç</PixelButton>
-          {typeof navigator.share === 'function' && (
-            <PixelButton variant="ghost" onClick={share} className="h-[52px] text-[18px]">
+          {canShare && (
+            <PixelButton variant="ghost" onClick={share}>
               Envia’l per…
             </PixelButton>
           )}

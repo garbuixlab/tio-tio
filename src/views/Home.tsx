@@ -76,7 +76,7 @@ export default function Home() {
           )}
         </div>
 
-        <div className="mx-auto w-full max-w-[480px] px-6 pb-10 pt-10">
+        <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-10">
           <PixelButton onClick={() => navigate('/crea')}>Comença</PixelButton>
         </div>
       </main>
