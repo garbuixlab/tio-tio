@@ -8,6 +8,7 @@ import Home from './views/Home';
 import Configure from './views/Configure';
 import Result from './views/Result';
 import Receive from './views/Receive';
+import Send from './views/Send';
 
 /**
  * Quatre pantalles (mobile first):
@@ -31,13 +32,14 @@ export default function App() {
   return (
     <div className="relative min-h-dvh bg-cream">
       <Snow />
-      <div className="fixed right-[max(8px,env(safe-area-inset-right))] top-[max(8px,env(safe-area-inset-top))] z-40 lg:hidden">
+      <div className={`fixed right-[max(8px,env(safe-area-inset-right))] top-[max(8px,env(safe-area-inset-top))] z-40 ${route === 'rep' ? 'lg:hidden' : ''}`}>
         <SoundToggle />
       </div>
       <div className="relative z-10">
         {route === 'home' && <Home />}
         {route === 'crea' && <Configure gift={gift} update={update} />}
         {route === 'postal' && <Result gift={gift} update={update} />}
+        {route === 'envia' && <Send gift={gift} />}
         {route === 'rep' && <Receive />}
       </div>
     </div>

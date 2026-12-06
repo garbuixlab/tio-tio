@@ -1,9 +1,12 @@
-/* Portada: «Bon Nadal», el tió (es pot picar amb el pal), la frase i els dos botons. */
-import { useState } from 'react';
+/*
+ * Portada (sense scroll): títol, frase, el bosc verd i el tió a sobre (es pot picar), «Comença» i el peu.
+ * El bosc i el tió comparteixen la mateixa retícula: píxels de `p` px, ancorats a baix i a l'esquerra de la pantalla.
+ */
 import { motion } from 'framer-motion';
 import TioStage from '../components/TioStage';
-import { GothLink, HowTo, PixelButton } from '../components/ui';
-import DesktopNav from '../components/DesktopNav';
+import { PixelButton } from '../components/ui';
+import { PixelForest, usePixel, useSize } from '../components/PixelArt';
+import Footer from '../components/Footer';
 import { navigate } from '../lib/router';
 import { TIOS } from '../lib/model';
 
@@ -26,39 +29,49 @@ const HOME_TIO = (() => {
   return pick;
 })();
 
+// L'escena del tió (TioStage) posa el tió al 84 % d'amplada, amb un 8 % de marge i un 4 % per sota.
+const STAGE_W = 1 / 0.84;
+const STAGE_ASPECT = 0.7;
+
 export default function Home() {
-  const [help, setHelp] = useState(false);
+  const p = usePixel();
+  const [area, size] = useSize<HTMLDivElement>();
+  // El tió fa 55 píxels d'amplada: el col·loquem centrat però sempre sobre la retícula (múltiple de p).
+  const tioW = 55 * p;
+  const stageW = tioW * STAGE_W;
+  const stageH = stageW * STAGE_ASPECT;
+  const tioLeft = Math.round((size.w - tioW) / 2 / p) * p;
   return (
-    <>
-    <DesktopNav />
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:min-h-0 lg:max-w-[1240px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-16 lg:overflow-hidden lg:px-14 lg:pb-10 lg:pt-0">
-      <motion.h1
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', bounce: 0.3, duration: 0.6 }}
-        className="text-center font-goth text-[clamp(88px,31vw,156px)] leading-[0.8] tracking-[-0.04em] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(96px,min(11.5vw,21vh),180px)]"
-      >
-        Bon
-        <br />
-        Nadal
-      </motion.h1>
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <main className="flex min-h-0 flex-1 flex-col">
+        <div className="mx-auto w-full max-w-[480px] px-6 pt-[max(24px,env(safe-area-inset-top))]">
+          <motion.h1
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
+            className="font-goth text-[clamp(64px,min(24vw,13vh),120px)] leading-[0.8] tracking-[-0.04em] text-coral"
+          >
+            El tió
+          </motion.h1>
+          <p className="mt-3 text-balance text-[clamp(22px,min(7vw,3.6vh),32px)] italic leading-[1.1] text-ink">Envia el teu regal de Nadal fent cagar el tió</p>
+          <p className="mt-3 max-w-[340px] text-[14px] leading-snug text-ink">Tria el tió, defineix quants cops ha de rebre, escriu una postal i envia’l!</p>
+        </div>
 
-      <div className="min-h-2 flex-1 lg:hidden" />
-      <TioStage tio={HOME_TIO} onHit={() => null} className="mx-auto aspect-[10/7] w-full max-w-[400px] lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:max-h-full lg:w-[min(100%,calc((100dvh-140px)*1.35))] lg:max-w-[640px] lg:self-center" />
+        {/* Bosc + tió: ocupen tot l'espai que queda */}
+        <div ref={area} className="relative mt-4 min-h-0 flex-1">
+          <PixelForest p={p} className="absolute inset-0" />
+          {size.w > 0 && (
+            <div className="absolute" style={{ width: stageW, height: stageH, left: tioLeft - 0.08 * stageW, bottom: -0.04 * stageH }}>
+              <TioStage tio={HOME_TIO} onHit={() => null} className="h-full w-full" />
+            </div>
+          )}
+        </div>
 
-      <p className="mt-3 text-balance text-center text-[clamp(26px,8vw,34px)] italic leading-[1.15] text-coral lg:col-start-1 lg:row-start-3 lg:mt-8 lg:max-w-[460px] lg:text-left lg:text-[34px]">
-        Envia el teu missatge de Nadal fent cagar el tió
-      </p>
-
-      <div className="min-h-4 flex-1 lg:hidden" />
-
-      <div className="flex flex-col items-center gap-2 lg:col-start-1 lg:row-start-4 lg:mt-10 lg:flex-row-reverse lg:justify-end lg:gap-6">
-        <GothLink onClick={() => setHelp(true)} className="lg:hidden">Com funciona?</GothLink>
-        <PixelButton onClick={() => navigate('/crea')} className="lg:w-auto lg:whitespace-nowrap lg:px-12">Fes el teu regal</PixelButton>
-      </div>
-
-      <HowTo open={help} onClose={() => setHelp(false)} />
-    </main>
-    </>
+        <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-4">
+          <PixelButton onClick={() => navigate('/crea')}>Comença</PixelButton>
+        </div>
+      </main>
+      <Footer />
+    </div>
   );
 }

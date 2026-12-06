@@ -6,7 +6,7 @@
  *  - `scale` (l'usuari) fa el títol més gran o més petit; si el contingut no hi cap, el títol s'encongeix sol.
  */
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
-import { FLAKE_SRC, GARBUIX_SRC, GIFT_SRC, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, type Gift } from '../lib/model';
+import { FLAKE_SRC, GARBUIX_SRC, GIFT_SRC, limitLines, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
 export const POSTAL_RATIO = 9 / 16;
 
@@ -62,7 +62,76 @@ function useFit(deps: unknown[]) {
   return { box, inner, k: fit[0], m: fit[1] };
 }
 
-const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean }>(function Postal({ gift, className = '', placeholders = true }, ref) {
+/**
+ * Text editable directament dins la postal (sense camps a part): es toca i s'escriu.
+ * No controlat mentre s'edita (el cursor no salta); només es reescriu si el valor canvia des de fora.
+ */
+function Editable({
+  value,
+  onChange,
+  placeholder,
+  label,
+  max,
+  multiline = false,
+  className = '',
+  style,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+  max: number;
+  multiline?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && el.textContent !== value) el.textContent = value;
+  }, [value]);
+  return (
+    <div
+      ref={ref}
+      role="textbox"
+      aria-label={label}
+      aria-multiline={multiline}
+      tabIndex={0}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      spellCheck={false}
+      data-placeholder={placeholder}
+      className={`cursor-text whitespace-pre-wrap outline-none transition-[box-shadow] focus:shadow-[0_0_0_1.5px_#FF716C] empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] ${className}`}
+      style={style}
+      onKeyDown={(e) => {
+        if (!multiline && e.key === 'Enter') {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      onInput={(e) => {
+        const el = e.currentTarget;
+        let v = el.textContent ?? '';
+        if (!multiline) v = v.replace(/\n/g, ' ');
+        else v = limitLines(v);
+        if (v.length > max) v = v.slice(0, max);
+        if (v !== el.textContent) {
+          el.textContent = v;
+          // cursor al final
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          r.collapse(false);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(r);
+        }
+        onChange(v);
+      }}
+    />
+  );
+}
+
+const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void }>(function Postal({ gift, className = '', placeholders = true, onEdit }, ref) {
   const fit = useFit([gift.title, gift.message, gift.from, gift.scale, gift.tio]);
   const t = TIOS[gift.tio] ?? TIOS[0];
   const title = gift.title.trim();
@@ -83,13 +152,32 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
 
       <div ref={fit.inner} className="absolute inset-0 flex flex-col overflow-hidden px-[9cqw] py-[9cqw]">
         {/* Dalt: el títol creix cap avall */}
-        <h2
+        {onEdit ? (
+          <Editable
+            value={gift.title}
+            onChange={(v) => onEdit({ title: v })}
+            placeholder={PLACEHOLDER_TITLE}
+            label="Títol de la postal"
+            max={TITLE_MAX}
+            className="shrink-0 font-goth leading-[0.8] tracking-[-0.04em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35"
+            style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
+          />
+        ) : (
+          <h2
           className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] [overflow-wrap:anywhere] ${title ? 'text-coral' : 'text-coral/35'}`}
           style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
         >
           {title || PLACEHOLDER_TITLE}
-        </h2>
-        {gift.from.trim() && <p className="mt-[3cqw] shrink-0 text-[4.4cqw] italic leading-tight text-coral">– {gift.from.trim()}</p>}
+          </h2>
+        )}
+        {onEdit ? (
+          <div className="mt-[3cqw] flex shrink-0 items-baseline gap-[1cqw] text-[4.4cqw] italic leading-tight text-coral">
+            <span aria-hidden>–</span>
+            <Editable value={gift.from} onChange={(v) => onEdit({ from: v })} placeholder="El teu nom" label="Qui l’envia" max={NAME_MAX} className="min-w-[20cqw] empty:before:text-coral/40" />
+          </div>
+        ) : (
+          gift.from.trim() && <p className="mt-[3cqw] shrink-0 text-[4.4cqw] italic leading-tight text-coral">– {gift.from.trim()}</p>
+        )}
 
         <div className="min-h-[4cqw] flex-1" />
 
@@ -98,7 +186,18 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
           <img src={t.src} alt="" className="pixelated h-auto w-[50%]" draggable={false} />
           <img src={GIFT_SRC} alt="" className="pixelated mb-[0.5cqw] h-auto w-[15%]" draggable={false} />
         </div>
-        {(message || placeholders) && (
+        {onEdit ? (
+          <Editable
+            value={gift.message}
+            onChange={(v) => onEdit({ message: v })}
+            placeholder={PLACEHOLDER_MESSAGE}
+            label="Text de la postal"
+            max={MESSAGE_MAX}
+            multiline
+            className="mt-[4cqw] shrink-0 italic leading-snug text-ink empty:before:text-ink/35"
+            style={{ fontSize: `${4.6 * fit.m}cqw` }}
+          />
+        ) : (message || placeholders) && (
           <p className={`mt-[4cqw] shrink-0 whitespace-pre-wrap italic leading-snug ${message ? 'text-ink' : 'text-ink/35'}`} style={{ fontSize: `${4.6 * fit.m}cqw` }}>{message || PLACEHOLDER_MESSAGE}</p>
         )}
       </div>

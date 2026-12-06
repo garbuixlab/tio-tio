@@ -1,13 +1,14 @@
 /* Router mínim amb History API: «/» portada · «/crea» configura · «/postal» resultat · «/t#…» qui rep. */
 import { useEffect, useState } from 'react';
 
-export type Route = 'home' | 'crea' | 'postal' | 'rep';
+export type Route = 'home' | 'crea' | 'postal' | 'envia' | 'rep';
 
 const parse = (): Route => {
   const p = window.location.pathname.replace(/\/$/, '');
   if (p === '/t') return 'rep';
   if (p === '/crea') return 'crea';
   if (p === '/postal') return 'postal';
+  if (p === '/envia') return 'envia';
   return 'home';
 };
 

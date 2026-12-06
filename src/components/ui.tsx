@@ -206,3 +206,13 @@ export function Count({ n, max }: { n: number; max: number }) {
     </span>
   );
 }
+
+/** Etiqueta de pas: número en un quadre coral i el títol en majúscules. */
+export function StepLabel({ n, children, className = '' }: { n: number; children: ReactNode; className?: string }) {
+  return (
+    <h2 className={`flex items-center gap-2 text-[15px] uppercase tracking-[0.02em] text-coral ${className}`}>
+      <span className="grid h-6 w-6 shrink-0 place-items-center bg-coral font-pixel text-[14px] text-white">{n}</span>
+      {children}
+    </h2>
+  );
+}

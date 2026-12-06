@@ -12,6 +12,8 @@ import { TIOS } from '../lib/model';
 import { DROPS } from '../lib/sprites';
 import { sfxHit, sfxPlop, sfxTada, unlockAudio } from '../lib/sound';
 import { Pix } from './Pix';
+import { runsPath } from './PixelArt';
+import { TIO_SILHOUETTES } from '../lib/pixelart';
 import Stick from './Stick';
 import GiftBox from './GiftBox';
 
@@ -85,6 +87,7 @@ export default function TioStage({
   onHit,
   onGift,
   className = '',
+  style,
   children,
 }: {
   tio: number;
@@ -93,6 +96,7 @@ export default function TioStage({
   /** Toc al regal un cop ha sortit. */
   onGift?: () => void;
   className?: string;
+  style?: React.CSSProperties;
   children?: ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -226,6 +230,7 @@ export default function TioStage({
   return (
     <div
       ref={zone}
+      style={style}
       className={`relative select-none touch-manipulation ${className}`}
       onPointerDown={onPointerDown}
     >
@@ -244,7 +249,11 @@ export default function TioStage({
         className={`absolute left-[8%] w-[84%] focus-visible:outline-offset-8 ${withGround ? 'top-[2%]' : 'bottom-[4%]'}`}
       >
         <motion.div animate={tioAnim} style={{ originY: 1 }} className="relative">
-          <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated block h-auto w-full" />
+          {/* Silueta plena del color del fons: el tió és opac (no s'hi veu el bosc a través) */}
+          <svg viewBox="0 0 55 37" shapeRendering="crispEdges" className="absolute inset-0 h-full w-full" aria-hidden>
+            <path d={runsPath(TIO_SILHOUETTES[tio] ?? TIO_SILHOUETTES[0])} fill="#FFF8EB" />
+          </svg>
+          <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated relative block h-auto w-full" />
           {ouch && ('wake' in t ? <WakeUp tio={t} /> : <ClosedEyes tio={t} />)}
         </motion.div>
       </button>
