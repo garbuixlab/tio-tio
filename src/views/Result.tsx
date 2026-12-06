@@ -1,7 +1,8 @@
 /* Pantalla 2 — edita la postal: es toca el text directament per editar-lo; la mida del títol s'ajusta amb el control. */
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import Postal from '../components/Postal';
+import Postal, { POSTAL_RATIO } from '../components/Postal';
+import { useSize } from '../components/PixelArt';
 import Footer from '../components/Footer';
 import { BackButton, PixelButton, StepLabel } from '../components/ui';
 import { backTo, navigate } from '../lib/router';
@@ -21,30 +22,38 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
     }
     navigate('/envia');
   };
+  // La postal (9:16) s'encaixa a l'espai que queda: tan gran com hi càpiga sense scroll.
+  const [area, size] = useSize<HTMLDivElement>();
+  const postalW = Math.floor(Math.min(size.w, size.h * POSTAL_RATIO));
   return (
-    <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto w-full max-w-[480px] flex-1 px-6 pb-6 pt-[max(8px,env(safe-area-inset-top))]">
-        <div className="-ml-3 h-11">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))]">
+        <div className="-ml-3 h-11 shrink-0">
           <BackButton label="Torna al tió" onClick={() => backTo('/crea')} />
         </div>
-        <StepLabel n={4}>Edita la postal</StepLabel>
-        <p className="mt-1 text-[13px] italic text-ink/70">Toca el títol, el nom o el text per escriure-hi.</p>
+        <div className="flex shrink-0 items-baseline justify-between gap-3">
+          <StepLabel n={4}>Edita la postal</StepLabel>
+          <p aria-live="polite" className={`truncate text-[14px] italic ${tried && missing ? 'text-coral' : 'text-ink'}`}>
+            {tried && missing ? 'Falta el títol' : 'Toca el text'}
+          </p>
+        </div>
 
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.4 }} className="mt-4">
-          <Postal gift={gift} onEdit={update} titleMissing={tried && missing} className="shadow-[0_18px_40px_-24px_rgb(43_32_30/0.4)]" />
-        </motion.div>
-        <p aria-live="polite" className="mt-2 min-h-[18px] text-[13px] italic text-coral">
-          {tried && missing ? 'La postal necessita un títol: toca’l i escriu-lo.' : ''}
-        </p>
+        <div ref={area} className="mt-3 flex min-h-0 flex-1 justify-center">
+          {postalW > 0 && (
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.4 }} style={{ width: postalW }}>
+              <Postal gift={gift} onEdit={update} titleMissing={tried && missing} />
+            </motion.div>
+          )}
+        </div>
 
-        <div className="mt-2">
+        <div className="mt-[clamp(12px,2.4vh,24px)] shrink-0">
           <label htmlFor="scale" className="text-[15px] text-ink">
-            Ajusta la mida del teu missatge
+            Ajusta la mida del títol
           </label>
           <input id="scale" type="range" className="pix-range mt-1 w-full" min={SCALE_MIN} max={SCALE_MAX} step={0.02} value={gift.scale} onChange={(e) => update({ scale: Number(e.target.value) })} />
         </div>
 
-        <div className="mt-5">
+        <div className="mt-[clamp(12px,2.4vh,24px)] shrink-0">
           <PixelButton onClick={confirm}>Confirmar</PixelButton>
         </div>
       </main>

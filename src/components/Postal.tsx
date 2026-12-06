@@ -1,12 +1,12 @@
 /*
  * La postal, sempre en format vertical 9:16 (a punt per compartir a xarxes/stories): no canvia mai de proporció.
  *  - El títol va a dalt i creix cap avall; la firma, just a sota.
- *  - El text de detall va a baix i creix cap amunt; el tió i el regal, just a sobre.
+ *  - El text de detall va a baix i creix cap amunt; el tió (en mirall), just a sobre.
  *  - Totes les mides són relatives a l'amplada (cqw), així es veu igual a qualsevol mida.
  *  - `scale` (l'usuari) fa el títol més gran o més petit; si el contingut no hi cap, el títol s'encongeix sol.
  */
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
-import { FLAKE_SRC, GARBUIX_SRC, GIFT_SRC, limitLines, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
+import { FLAKE_SRC, GARBUIX_SRC, limitLines, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
 export const POSTAL_RATIO = 9 / 16;
 
@@ -195,10 +195,9 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
 
         <div className="min-h-[4cqw] flex-1" />
 
-        {/* Baix: el tió i el regal, i el text que creix cap amunt */}
-        <div className="flex shrink-0 items-end gap-[3cqw]">
-          <img src={t.src} alt="" className="pixelated h-auto w-[50%]" draggable={false} />
-          <img src={GIFT_SRC} alt="" className="pixelated mb-[0.5cqw] h-auto w-[15%]" draggable={false} />
+        {/* Baix: el tió (en mirall, mira cap a la dreta) i el text que creix cap amunt */}
+        <div className="flex shrink-0 items-end">
+          <img src={t.src} alt="" className="pixelated h-auto w-[50%] -scale-x-100" draggable={false} />
         </div>
         {onEdit ? (
           <Editable

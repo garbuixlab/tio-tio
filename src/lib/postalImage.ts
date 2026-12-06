@@ -3,7 +3,7 @@
  * Repinta el mateix disseny que <Postal> sobre un canvas, amb les mateixes proporcions (u = 1 % de l'amplada).
  */
 import { shrinkStep, titleSize } from '../components/Postal';
-import { FLAKE_SRC, GARBUIX_RATIO, GARBUIX_SRC, GIFT_SRC, TIOS, type Gift } from './model';
+import { FLAKE_SRC, GARBUIX_RATIO, GARBUIX_SRC, TIOS, type Gift } from './model';
 
 const W = 1080;
 const H = 1920;
@@ -43,7 +43,7 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
     document.fonts.load('30px "Pixelify Sans"'),
   ]).catch(() => undefined);
   const t = TIOS[gift.tio] ?? TIOS[0];
-  const [tio, box, flake, logo] = await Promise.all([loadImg(t.src), loadImg(GIFT_SRC), loadImg(FLAKE_SRC), loadImg(GARBUIX_SRC)]);
+  const [tio, flake, logo] = await Promise.all([loadImg(t.src), loadImg(FLAKE_SRC), loadImg(GARBUIX_SRC)]);
 
   const c = document.createElement('canvas');
   c.width = W;
@@ -74,8 +74,6 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   // Peu: tió + regal i text de detall
   const tw = inner * 0.5;
   const th = (tw * t.h) / t.w;
-  const gw = inner * 0.15;
-  const gh = (gw * 56) / 51;
   const fromH = from ? 3 * u + 4.4 * u * 1.25 : 0;
 
   // Mateix ordre d'encongiment que a la pantalla: títol, després text de detall, després títol
@@ -119,8 +117,12 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
   msg.forEach((l, i) => ctx.fillText(l, px, by + i * msgLh + 0.6 * u));
   if (msg.length) by -= 4 * u;
-  ctx.drawImage(tio, px, by - th, tw, th);
-  ctx.drawImage(box, px + tw + 3 * u, by - gh - 0.5 * u, gw, gh);
+  // El tió, en mirall (mira cap a la dreta), sense el regal
+  ctx.save();
+  ctx.translate(px + tw, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(tio, 0, by - th, tw, th);
+  ctx.restore();
 
   // Firma del web, discreta a baix
   ctx.fillStyle = CORAL;
