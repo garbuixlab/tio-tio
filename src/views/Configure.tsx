@@ -1,6 +1,7 @@
 /* Configura el regal: títol, text, qui l'envia, quants cops i quin tió. */
 import { useEffect, useRef, useState } from 'react';
 import { BackButton, PixelButton } from '../components/ui';
+import Postal from '../components/Postal';
 import { navigate } from '../lib/router';
 import { clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
@@ -133,6 +134,31 @@ function TioPicker({ value, onChange }: { value: number; onChange: (i: number) =
   );
 }
 
+/** Escriptori: tots els tions a la vista; un clic tria (amb ratolí no cal carrusel). */
+function TioGrid({ value, onChange }: { value: number; onChange: (i: number) => void }) {
+  return (
+    <div>
+      <div role="radiogroup" aria-label="Tria el teu tió" className="grid grid-cols-5 gap-2">
+        {TIOS.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={i === value}
+            aria-label={t.label}
+            onClick={() => onChange(i)}
+            style={{ clipPath: 'polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))' }}
+            className={`grid aspect-square place-items-center p-2 transition-[background-color,transform] duration-100 active:scale-[0.96] ${i === value ? 'bg-coral-soft shadow-[inset_0_0_0_2px_#FF716C]' : 'bg-paper hover:bg-coral-soft/60'}`}
+          >
+            <img src={t.src} alt="" draggable={false} className="pixelated pointer-events-none h-auto w-full" />
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-[15px] italic text-coral">{TIOS[value].label}</p>
+    </div>
+  );
+}
+
 export default function Configure({ gift, update }: { gift: Gift; update: (p: Partial<Gift>) => void }) {
   const [tried, setTried] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -155,7 +181,8 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
   };
 
   return (
-    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
+    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20 lg:px-14 lg:pb-16 lg:pt-8">
+      <div className="lg:min-w-0">
       <div className="-ml-3 h-11">
         <BackButton onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} />
       </div>
@@ -234,16 +261,32 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
           <p className="text-center font-goth text-[28px] text-coral">
             <span aria-hidden>✻ </span>Tria el teu tió<span aria-hidden> ✻</span>
           </p>
-          <TioPicker value={gift.tio} onChange={(i) => i !== gift.tio && update({ tio: i })} />
+          <div className="lg:hidden">
+            <TioPicker value={gift.tio} onChange={(i) => i !== gift.tio && update({ tio: i })} />
+          </div>
+          <div className="mt-3 hidden lg:block">
+            <TioGrid value={gift.tio} onChange={(i) => update({ tio: i })} />
+          </div>
         </div>
       </div>
 
       {/* Botó fix a baix (polze) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-cream via-cream to-cream/0 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-6">
-        <div className="mx-auto max-w-[440px]">
+      <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-cream via-cream to-cream/0 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 lg:static lg:bg-none lg:px-0 lg:pb-0 lg:pt-10">
+        <div className="mx-auto max-w-[440px] lg:max-w-none">
           <PixelButton onClick={go}>Comparteix</PixelButton>
         </div>
       </div>
+      </div>
+
+      {/* Escriptori: la postal en directe, fixa mentre omples el formulari */}
+      <aside className="hidden lg:block" aria-label="Vista prèvia de la postal">
+        <div className="sticky top-8">
+          <p className="mb-3 text-center font-goth text-[24px] leading-none text-coral">
+            <span aria-hidden>✻ </span>Així es veurà<span aria-hidden> ✻</span>
+          </p>
+          <Postal gift={gift} className="mx-auto min-h-[min(80vh,700px)] w-[min(100%,56vh)] max-w-[500px] shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+        </div>
+      </aside>
     </main>
   );
 }

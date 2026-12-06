@@ -151,12 +151,12 @@ export default function Receive() {
           <motion.main
             key="intro"
             exit={{ opacity: 0 }}
-            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[1fr_auto_auto_auto_auto_1fr] lg:gap-x-16 lg:px-14 lg:pb-12"
           >
             <motion.h1
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-center font-goth text-[clamp(64px,19.5vw,120px)] leading-[0.82] text-coral"
+              className="text-center font-goth text-[clamp(64px,19.5vw,120px)] leading-[0.82] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(120px,10.5vw,168px)]"
             >
               Tens un
               <br />
@@ -165,18 +165,19 @@ export default function Receive() {
             <motion.img
               src={t.src}
               alt={`Tió: ${t.label}`}
-              className="pixelated mx-auto mt-[4vh] h-auto w-[78%] max-w-[340px]"
+              className="pixelated mx-auto mt-[4vh] h-auto w-[78%] max-w-[340px] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:w-full lg:max-w-[600px] lg:self-center"
               animate={reduce ? undefined : { rotate: [0, -1.5, 1.5, 0], y: [0, -3, 0] }}
               transition={{ duration: 2.4, repeat: Infinity }}
             />
-            <p className="mt-5 text-balance text-center text-[clamp(22px,6.6vw,30px)] italic leading-[1.15] text-coral">
+            <p className="mt-5 text-balance text-center text-[clamp(22px,6.6vw,30px)] italic leading-[1.15] text-coral lg:col-start-1 lg:row-start-3 lg:mt-8 lg:max-w-[460px] lg:text-left lg:text-[32px]">
               {from ? `${from} t’ha amagat un regal dins el tió` : 'Algú t’ha amagat un regal dins el tió'}
             </p>
-            <div className="min-h-4 flex-1" />
-            <p className="mb-3 text-center text-[15px] italic text-ink/70">
+            <div className="min-h-4 flex-1 lg:hidden" />
+            <p className="mb-3 text-center text-[15px] italic text-ink/70 lg:col-start-1 lg:row-start-4 lg:mb-0 lg:mt-10 lg:text-left lg:text-[17px]">
               Agafa el pal i pica’l {gift.hits} {gift.hits === 1 ? 'cop' : 'cops'}.
             </p>
             <PixelButton
+              className="lg:col-start-1 lg:row-start-5 lg:mt-3 lg:w-auto lg:justify-self-start lg:whitespace-nowrap lg:px-12"
               onClick={() => {
                 unlockAudio();
                 setStage('play');
@@ -193,7 +194,7 @@ export default function Receive() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col lg:max-w-[960px] lg:px-10 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
           >
             <div className="text-center" aria-live="polite">
               <AnimatePresence mode="wait">
@@ -214,7 +215,7 @@ export default function Receive() {
             </div>
 
             <div className="flex flex-1 items-center">
-              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} keepDrops className="aspect-[10/9] w-full" />
+              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} keepDrops className="aspect-[10/9] w-full lg:mx-auto lg:aspect-[16/10] lg:w-[min(100%,calc(60vh*1.6))]" />
             </div>
 
             {/* Comptador de cops en píxels */}
@@ -266,16 +267,20 @@ export default function Receive() {
       </AnimatePresence>
 
       {stage === 'postal' && (
-        <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(56px,env(safe-area-inset-top))+var(--pv,0px))]">
+        <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(56px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:min-h-dvh lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:items-center lg:justify-center lg:gap-x-20 lg:px-14 lg:pb-12">
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 140, scaleY: 0.15, scaleX: 0.6 }}
             animate={{ opacity: 1, y: 0, scaleY: 1, scaleX: 1 }}
             transition={{ type: 'spring', bounce: 0.25, duration: 0.8 }}
             style={{ originY: 1 }}
           >
-            <Postal gift={gift} placeholders={false} className="min-h-[min(118vw,580px)]" />
+            <Postal gift={gift} placeholders={false} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[min(82vh,720px)] lg:w-[min(100%,58vh)] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
           </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-6 flex flex-col items-center gap-3">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-6 flex flex-col items-center gap-3 lg:mt-0 lg:items-stretch">
+            <div className="mb-6 hidden lg:block">
+              <h1 className="font-goth text-[56px] leading-[0.95] text-coral">{from ? `Un regal de ${from}` : 'El teu regal'}</h1>
+              <p className="mt-3 text-[17px] italic leading-snug text-ink">Guarda’t la postal o comparteix-la. I si vols, torna-li el regal amb un tió teu.</p>
+            </div>
             <PixelButton onClick={shareImage} disabled={busy}>
               {busy ? 'Preparant…' : 'Comparteix la postal'}
             </PixelButton>
