@@ -48,13 +48,13 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
   return (
     <>
     <DesktopNav step={2} />
-    <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:justify-center lg:gap-x-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
+    <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[auto_minmax(0,400px)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:justify-center lg:gap-x-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
       <div className="-ml-3 flex h-11 items-center lg:hidden">
         <BackButton label="Edita el regal" onClick={() => navigate('/crea')} />
       </div>
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className="lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:self-center">
-        <Postal gift={gift} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[calc(100dvh-72px-40px)] lg:w-[min(100%,calc((100dvh-112px)*0.68))] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+        <Postal gift={gift} className="min-h-[min(118vw,580px)] lg:mx-auto lg:h-[calc(100dvh-136px)] lg:min-h-[calc(100dvh-136px)] lg:w-[calc((100dvh-136px)*0.7095)] lg:overflow-hidden lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
       </motion.div>
 
       <div className="hidden lg:col-start-2 lg:row-start-2 lg:block">

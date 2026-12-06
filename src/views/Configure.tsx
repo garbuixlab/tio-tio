@@ -193,8 +193,8 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
   return (
     <>
     <DesktopNav step={1} canNext={!missing} onNext={go} />
-    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
-      <div className="lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:justify-center">
+    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-none lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-6">
+      <div className="lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
       <div className="-ml-3 h-11 lg:hidden">
         <BackButton onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} />
       </div>
@@ -296,12 +296,12 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
       </div>
 
       {/* Escriptori: la postal en directe, fixa mentre omples el formulari */}
-      <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:items-center lg:justify-center" aria-label="Vista prèvia de la postal">
-        <div className="w-full">
+      <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:items-end" aria-label="Vista prèvia de la postal">
+        <div>
           <p className="mb-3 text-center font-goth text-[24px] leading-none text-coral">
             <span aria-hidden>✻ </span>Així es veurà<span aria-hidden> ✻</span>
           </p>
-          <Postal gift={gift} className="mx-auto min-h-[calc(100dvh-72px-80px)] w-[min(100%,calc((100dvh-152px)*0.68))] max-w-[500px] shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+          <Postal gift={gift} className="h-[calc(100dvh-176px)] min-h-[calc(100dvh-176px)] w-[calc((100dvh-176px)*0.7095)] overflow-hidden shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
         </div>
       </aside>
     </main>
