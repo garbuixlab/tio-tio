@@ -185,3 +185,14 @@ export const rowFill = (rows: readonly string[]) =>
 
 /** Silueta plena de cada tió (mateix ordre que TIOS), 55×37 píxels. */
 export const TIO_SILHOUETTES = [SIL_CLASSIC, SIL_PARENOEL, SIL_ULLERES, SIL_DORMIT];
+
+/** clip-path que treu la caixa [x, y, w, h] d'una imatge de w×h unitats. */
+export function clipOut([x, y, w, h]: readonly number[], W: number, H: number) {
+  const [a, b, c, d] = [(x / W) * 100, (y / H) * 100, ((x + w) / W) * 100, ((y + h) / H) * 100].map((v) => `${v}%`);
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a} ${b}, ${c} ${b}, ${c} ${d}, ${a} ${d}, ${a} ${b})`;
+}
+
+/** clip-path que deixa només la caixa [x, y, w, h] d'una imatge de w×h unitats. */
+export function clipIn([x, y, w, h]: readonly number[], W: number, H: number) {
+  return `inset(${(y / H) * 100}% ${100 - ((x + w) / W) * 100}% ${100 - ((y + h) / H) * 100}% ${(x / W) * 100}%)`;
+}

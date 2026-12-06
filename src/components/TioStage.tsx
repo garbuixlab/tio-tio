@@ -13,7 +13,7 @@ import { DROPS, GIFT } from '../lib/sprites';
 import { sfxHit, sfxPlop, sfxTada, unlockAudio } from '../lib/sound';
 import { Pix } from './Pix';
 import { runsPath } from './PixelArt';
-import { rowFill, TIO_SILHOUETTES } from '../lib/pixelart';
+import { clipOut, rowFill, TIO_SILHOUETTES } from '../lib/pixelart';
 import Stick from './Stick';
 import GiftBox from './GiftBox';
 
@@ -85,12 +85,6 @@ function ClosedEyes({ tio }: { tio: (typeof TIOS)[number] }) {
 function clearBox(rows: readonly string[], [x, y, w, h]: readonly number[]) {
   const [c0, r0, c1, r1] = [x / 6, y / 6, (x + w) / 6, (y + h) / 6];
   return rows.map((r, i) => (i < r0 || i >= r1 ? r : r.slice(0, c0) + '.'.repeat(c1 - c0) + r.slice(c1)));
-}
-
-/** clip-path que treu la caixa [x, y, w, h] d'una imatge de w×h unitats. */
-function clipOut([x, y, w, h]: readonly number[], W: number, H: number) {
-  const [a, b, c, d] = [(x / W) * 100, (y / H) * 100, ((x + w) / W) * 100, ((y + h) / H) * 100].map((v) => `${v}%`);
-  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a} ${b}, ${c} ${b}, ${c} ${d}, ${a} ${d}, ${a} ${b})`;
 }
 
 /** El dormilega es desperta: tapa les ZZZ i els ulls tancats i hi pinta els ulls oberts. */

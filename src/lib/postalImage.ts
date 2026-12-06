@@ -123,6 +123,15 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   ctx.scale(-1, 1);
   ctx.drawImage(tio, 0, by - th, tw, th);
   ctx.restore();
+  // Les ZZZ del dormilega, sense girar (si no, serien SSS): es tapen les girades i es pinten les originals al seu lloc.
+  if ('zzz' in t) {
+    const [zx, zy, zw, zh] = t.zzz;
+    const k = tw / t.w;
+    const dx = px + (t.w - zx - zw) * k;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(dx, by - th + zy * k, zw * k, zh * k);
+    ctx.drawImage(tio, (zx / t.w) * tio.naturalWidth, (zy / t.h) * tio.naturalHeight, (zw / t.w) * tio.naturalWidth, (zh / t.h) * tio.naturalHeight, dx, by - th + zy * k, zw * k, zh * k);
+  }
 
   // Firma del web, discreta a baix
   ctx.fillStyle = CORAL;

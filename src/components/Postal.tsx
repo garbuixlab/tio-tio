@@ -6,6 +6,7 @@
  *  - `scale` (l'usuari) fa el títol més gran o més petit; si el contingut no hi cap, el títol s'encongeix sol.
  */
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
+import { clipIn, clipOut } from '../lib/pixelart';
 import { FLAKE_SRC, GARBUIX_SRC, limitLines, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
 export const POSTAL_RATIO = 9 / 16;
@@ -145,6 +146,28 @@ function Editable({
   );
 }
 
+/**
+ * El tió en mirall (mira cap a la dreta). Les ZZZ del dormilega no es giren (serien SSS):
+ * es retallen del dibuix girat i es tornen a pintar sense girar, al lloc on queden després del mirall.
+ */
+function MirroredTio({ tio, className = '' }: { tio: (typeof TIOS)[number]; className?: string }) {
+  const z = 'zzz' in tio ? tio.zzz : null;
+  return (
+    <div className={`relative ${className}`}>
+      <img src={tio.src} alt="" draggable={false} className="pixelated block h-auto w-full -scale-x-100" style={z ? { clipPath: clipOut(z, tio.w, tio.h) } : undefined} />
+      {z && (
+        <img
+          src={tio.src}
+          alt=""
+          draggable={false}
+          className="pixelated absolute inset-0 h-auto w-full"
+          style={{ clipPath: clipIn(z, tio.w, tio.h), transform: `translateX(${((tio.w - 2 * z[0] - z[2]) / tio.w) * 100}%)` }}
+        />
+      )}
+    </div>
+  );
+}
+
 const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void; titleMissing?: boolean }>(function Postal({ gift, className = '', placeholders = true, onEdit, titleMissing }, ref) {
   const fit = useFit([gift.title, gift.message, gift.from, gift.scale, gift.tio]);
   const t = TIOS[gift.tio] ?? TIOS[0];
@@ -197,7 +220,7 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
 
         {/* Baix: el tió (en mirall, mira cap a la dreta) i el text que creix cap amunt */}
         <div className="flex shrink-0 items-end">
-          <img src={t.src} alt="" className="pixelated h-auto w-[50%] -scale-x-100" draggable={false} />
+          <MirroredTio tio={t} className="w-[50%]" />
         </div>
         {onEdit ? (
           <Editable
