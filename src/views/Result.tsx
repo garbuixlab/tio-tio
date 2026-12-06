@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Postal from '../components/Postal';
+import DesktopNav from '../components/DesktopNav';
 import { BackButton, GothLink, PixelButton, Toast, useToast } from '../components/ui';
 import { encodeGift, linkFor } from '../lib/link';
 import { navigate } from '../lib/router';
@@ -45,21 +46,23 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
   };
 
   return (
-    <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:min-h-dvh lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:grid-rows-[auto_1fr_auto_auto_auto_1fr] lg:justify-center lg:gap-x-20 lg:px-14 lg:pb-12 lg:pt-8">
-      <div className="-ml-3 flex h-11 items-center lg:col-span-2">
+    <>
+    <DesktopNav step={2} />
+    <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:justify-center lg:gap-x-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
+      <div className="-ml-3 flex h-11 items-center lg:hidden">
         <BackButton label="Edita el regal" onClick={() => navigate('/crea')} />
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className="lg:col-start-1 lg:row-span-5 lg:row-start-2 lg:self-center">
-        <Postal gift={gift} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[min(82vh,720px)] lg:w-[min(100%,58vh)] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} className="lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:self-center">
+        <Postal gift={gift} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[calc(100dvh-72px-40px)] lg:w-[min(100%,calc((100dvh-112px)*0.68))] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
       </motion.div>
 
-      <div className="hidden lg:col-start-2 lg:row-start-3 lg:block">
+      <div className="hidden lg:col-start-2 lg:row-start-2 lg:block">
         <h1 className="font-goth text-[56px] leading-[0.95] text-coral">La teva postal ja està llesta</h1>
         <p className="mt-3 text-[17px] italic leading-snug text-ink">Ajusta la mida del títol, mira com la rebrà i envia-li l’enllaç.</p>
       </div>
 
-      <div className="mt-6 lg:col-start-2 lg:row-start-4 lg:mt-10">
+      <div className="mt-6 lg:col-start-2 lg:row-start-3 lg:mt-10">
         <label htmlFor="scale" className="text-[16px] text-ink">
           Ajusta la mida del teu missatge
         </label>
@@ -75,8 +78,8 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
         />
       </div>
 
-      <div className="mt-6 flex flex-col items-center gap-2 lg:col-start-2 lg:row-start-5 lg:mt-8 lg:items-stretch">
-        <GothLink onClick={preview}>Mira com ho rebrà</GothLink>
+      <div className="mt-6 flex flex-col items-center gap-2 lg:col-start-2 lg:row-start-4 lg:mt-8 lg:items-stretch">
+        <GothLink onClick={preview} className="lg:order-last lg:mt-2">Mira com ho rebrà</GothLink>
         <PixelButton onClick={copy}>Copia l’enllaç</PixelButton>
         {typeof navigator.share === 'function' && (
           <PixelButton variant="ghost" onClick={share} className="mt-1 h-[52px] text-[18px]">
@@ -86,5 +89,6 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
       </div>
       <Toast text={toast} />
     </main>
+    </>
   );
 }

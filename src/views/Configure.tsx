@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackButton, PixelButton } from '../components/ui';
 import Postal from '../components/Postal';
+import DesktopNav from '../components/DesktopNav';
 import { navigate } from '../lib/router';
 import { clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
@@ -39,7 +40,7 @@ function StepButton({ onStep, label, children, disabled }: { onStep: () => void;
       onPointerCancel={stop}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onStep())}
       style={{ clipPath: 'polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))' }}
-      className="grid h-14 w-14 shrink-0 touch-none place-items-center bg-coral font-pixel text-[30px] font-semibold leading-none text-white active:scale-95 disabled:opacity-30"
+      className="grid h-14 w-14 shrink-0 touch-none place-items-center bg-coral font-pixel text-[30px] lg:h-11 lg:w-11 lg:text-[24px] font-semibold leading-none text-white active:scale-95 disabled:opacity-30"
     >
       {children}
     </button>
@@ -180,16 +181,27 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
     navigate('/postal');
   };
 
+  // Drecera d'escriptori: ⌘/Ctrl + Enter passa a «Revisa i envia».
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && (e.preventDefault(), goRef.current());
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+
   return (
-    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20 lg:px-14 lg:pb-16 lg:pt-8">
-      <div className="lg:min-w-0">
-      <div className="-ml-3 h-11">
+    <>
+    <DesktopNav step={1} canNext={!missing} onNext={go} />
+    <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
+      <div className="lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:justify-center">
+      <div className="-ml-3 h-11 lg:hidden">
         <BackButton onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} />
       </div>
-      <h1 className="font-goth text-[clamp(36px,11.2vw,52px)] leading-[0.95] text-coral">Configura el regal</h1>
-      <p className="mt-2 text-[17px] italic leading-snug text-ink">Digues com ha de ser el val que veurà la persona a qui envies el regal.</p>
+      <h1 className="font-goth text-[clamp(36px,11.2vw,52px)] leading-[0.95] text-coral lg:sr-only">Configura el regal</h1>
+      <p className="mt-2 text-[17px] italic leading-snug text-ink lg:mt-0 lg:text-[15px] lg:text-ink/70 [@media(min-width:1024px)_and_(max-height:800px)]:hidden">Digues com ha de ser el val que veurà la persona a qui envies el regal.</p>
 
-      <div className="mt-7 space-y-6">
+      <div className="mt-7 space-y-6 lg:-mr-3 lg:mt-4 lg:min-h-0 lg:flex-initial lg:space-y-4 lg:overflow-y-auto lg:pr-3 [@media(min-width:1024px)_and_(max-height:800px)]:mt-0 [@media(min-width:1024px)_and_(max-height:800px)]:space-y-3">
         <div>
           <Label htmlFor="title" hint={`(Màxim ${TITLE_MAX})`}>
             Títol
@@ -225,10 +237,11 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
             value={gift.message}
             onChange={(e) => update({ message: e.target.value })}
             placeholder={PLACEHOLDER_MESSAGE}
-            className={`${box} resize-none text-[16px] italic leading-snug placeholder:text-ink/35`}
+            className={`${box} resize-none text-[16px] italic leading-snug placeholder:text-ink/35 lg:h-[72px]`}
           />
         </div>
 
+        <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
         <div>
           <Label htmlFor="from">Qui l’envia?</Label>
           <input
@@ -243,12 +256,15 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
         </div>
 
         <div>
-          <Label>Quants cops ha de picar el tió?</Label>
-          <div className="flex items-center justify-between bg-paper px-4 py-5">
+          <Label>
+            <span className="lg:hidden">Quants cops ha de picar el tió?</span>
+            <span className="hidden lg:inline">Quants cops?</span>
+          </Label>
+          <div className="flex items-center justify-between bg-paper px-4 py-5 lg:h-12 lg:px-1 lg:py-0">
             <StepButton label="Un cop menys" onStep={stepLive(-1)} disabled={gift.hits <= HITS_MIN}>
               −
             </StepButton>
-            <output aria-live="polite" aria-label={`${gift.hits} cops`} className="font-pixel text-[64px] font-semibold tabular-nums leading-none text-coral">
+            <output aria-live="polite" aria-label={`${gift.hits} cops`} className="font-pixel text-[64px] font-semibold tabular-nums leading-none text-coral lg:text-[36px]">
               {gift.hits}
             </output>
             <StepButton label="Un cop més" onStep={stepLive(1)} disabled={gift.hits >= HITS_MAX}>
@@ -256,22 +272,23 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
             </StepButton>
           </div>
         </div>
+        </div>
 
         <div>
-          <p className="text-center font-goth text-[28px] text-coral">
+          <p className="text-center font-goth text-[28px] text-coral lg:text-left lg:text-[24px]">
             <span aria-hidden>✻ </span>Tria el teu tió<span aria-hidden> ✻</span>
           </p>
           <div className="lg:hidden">
             <TioPicker value={gift.tio} onChange={(i) => i !== gift.tio && update({ tio: i })} />
           </div>
-          <div className="mt-3 hidden lg:block">
+          <div className="mt-3 hidden lg:block [@media(min-width:1024px)_and_(max-height:760px)]:mt-1">
             <TioGrid value={gift.tio} onChange={(i) => update({ tio: i })} />
           </div>
         </div>
       </div>
 
       {/* Botó fix a baix (polze) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-cream via-cream to-cream/0 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 lg:static lg:bg-none lg:px-0 lg:pb-0 lg:pt-10">
+      <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-cream via-cream to-cream/0 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-6 lg:static lg:shrink-0 lg:bg-none lg:px-0 lg:pb-0 lg:pt-4 [@media(min-width:1024px)_and_(max-height:760px)]:pt-2">
         <div className="mx-auto max-w-[440px] lg:max-w-none">
           <PixelButton onClick={go}>Comparteix</PixelButton>
         </div>
@@ -279,14 +296,15 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
       </div>
 
       {/* Escriptori: la postal en directe, fixa mentre omples el formulari */}
-      <aside className="hidden lg:block" aria-label="Vista prèvia de la postal">
-        <div className="sticky top-8">
+      <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:items-center lg:justify-center" aria-label="Vista prèvia de la postal">
+        <div className="w-full">
           <p className="mb-3 text-center font-goth text-[24px] leading-none text-coral">
             <span aria-hidden>✻ </span>Així es veurà<span aria-hidden> ✻</span>
           </p>
-          <Postal gift={gift} className="mx-auto min-h-[min(80vh,700px)] w-[min(100%,56vh)] max-w-[500px] shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+          <Postal gift={gift} className="mx-auto min-h-[calc(100dvh-72px-80px)] w-[min(100%,calc((100dvh-152px)*0.68))] max-w-[500px] shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
         </div>
       </aside>
     </main>
+    </>
   );
 }

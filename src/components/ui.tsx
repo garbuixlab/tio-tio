@@ -148,7 +148,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <button type="button" aria-label="Tanca" onClick={onClose} className="absolute inset-0 bg-ink/30" />
           <motion.div
             role="dialog"

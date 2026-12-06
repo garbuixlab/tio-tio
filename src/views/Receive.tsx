@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import TioStage, { type HitResult } from '../components/TioStage';
 import GiftBox from '../components/GiftBox';
 import Postal from '../components/Postal';
+import DesktopNav from '../components/DesktopNav';
 import { GothLink, PixelButton, Toast, useToast } from '../components/ui';
 import { decodeGift } from '../lib/link';
 import { navigate } from '../lib/router';
@@ -32,23 +33,22 @@ function usePreview() {
   }, []);
 }
 
-/** Barra superior: només en mode «Mira com ho rebrà», per tornar a la postal. */
+/** Surt de «Mira com ho rebrà» i torna a la postal. */
+function exitPreview() {
+  try {
+    sessionStorage.removeItem(PREVIEW_KEY);
+  } catch {
+    /* ignora */
+  }
+  navigate('/postal');
+}
+
+/** Barra superior (mòbil): només en mode «Mira com ho rebrà», per tornar a la postal. A escriptori ho fa la capçalera. */
 function PreviewBar() {
   return (
-    <div className="fixed inset-x-0 top-0 z-30 flex h-10 items-center justify-between bg-coral px-4 pr-16 font-pixel text-[15px] text-white">
+    <div className="fixed inset-x-0 top-0 z-30 flex h-10 items-center justify-between bg-coral px-4 pr-16 font-pixel text-[15px] text-white lg:hidden">
       <span>Vista prèvia</span>
-      <button
-        type="button"
-        onClick={() => {
-          try {
-            sessionStorage.removeItem(PREVIEW_KEY);
-          } catch {
-            /* ignora */
-          }
-          navigate('/postal');
-        }}
-        className="min-h-[36px] underline underline-offset-4"
-      >
+      <button type="button" onClick={exitPreview} className="min-h-[36px] underline underline-offset-4">
         ← Torna a editar
       </button>
     </div>
@@ -146,17 +146,22 @@ export default function Receive() {
   return (
     <div style={{ '--pv': preview ? '40px' : '0px' } as React.CSSProperties}>
       {preview && <PreviewBar />}
+      <DesktopNav
+        preview={preview}
+        onExitPreview={exitPreview}
+        status={stage === 'intro' ? 'Tens un regal' : stage === 'postal' ? 'El teu regal' : done ? 'Ha cagat el regal! Toca’l' : `Pica el tió · ${need - hits === 1 ? 'queda 1 cop' : `queden ${need - hits} cops`}`}
+      />
       <AnimatePresence mode="wait">
         {stage === 'intro' && (
           <motion.main
             key="intro"
             exit={{ opacity: 0 }}
-            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:max-w-[1240px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[1fr_auto_auto_auto_auto_1fr] lg:gap-x-16 lg:px-14 lg:pb-12"
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:h-[calc(100dvh-72px)] lg:min-h-0 lg:max-w-[1240px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[1fr_auto_auto_auto_auto_1fr] lg:gap-x-16 lg:overflow-hidden lg:px-14 lg:pb-10 lg:pt-0"
           >
             <motion.h1
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-center font-goth text-[clamp(64px,19.5vw,120px)] leading-[0.82] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(120px,10.5vw,168px)]"
+              className="text-center font-goth text-[clamp(64px,19.5vw,120px)] leading-[0.82] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(92px,min(10.5vw,19vh),168px)]"
             >
               Tens un
               <br />
@@ -165,7 +170,7 @@ export default function Receive() {
             <motion.img
               src={t.src}
               alt={`Tió: ${t.label}`}
-              className="pixelated mx-auto mt-[4vh] h-auto w-[78%] max-w-[340px] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:w-full lg:max-w-[600px] lg:self-center"
+              className="pixelated mx-auto mt-[4vh] h-auto w-[78%] max-w-[340px] lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0 lg:max-h-[calc(100dvh-150px)] lg:w-full lg:max-w-[600px] lg:self-center lg:object-contain"
               animate={reduce ? undefined : { rotate: [0, -1.5, 1.5, 0], y: [0, -3, 0] }}
               transition={{ duration: 2.4, repeat: Infinity }}
             />
@@ -194,7 +199,7 @@ export default function Receive() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="mx-auto flex min-h-dvh max-w-[480px] flex-col lg:max-w-[960px] lg:px-10 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))]"
+            className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(28px,env(safe-area-inset-top))+var(--pv,0px))] lg:h-[calc(100dvh-72px)] lg:min-h-0 lg:max-w-[960px] lg:overflow-hidden lg:px-10 lg:pb-6 lg:pt-0"
           >
             <div className="text-center" aria-live="polite">
               <AnimatePresence mode="wait">
@@ -215,7 +220,7 @@ export default function Receive() {
             </div>
 
             <div className="flex flex-1 items-center">
-              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} keepDrops className="aspect-[10/9] w-full lg:mx-auto lg:aspect-[16/10] lg:w-[min(100%,calc(60vh*1.6))]" />
+              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} keepDrops className="aspect-[10/9] w-full lg:mx-auto lg:aspect-[16/10] lg:w-[min(100%,calc((100dvh-300px)*1.6))]" />
             </div>
 
             {/* Comptador de cops en píxels */}
@@ -267,14 +272,14 @@ export default function Receive() {
       </AnimatePresence>
 
       {stage === 'postal' && (
-        <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(56px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:min-h-dvh lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:items-center lg:justify-center lg:gap-x-20 lg:px-14 lg:pb-12">
+        <main className="mx-auto max-w-[480px] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[calc(max(56px,env(safe-area-inset-top))+var(--pv,0px))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-[1240px] lg:grid-cols-[minmax(0,500px)_minmax(0,400px)] lg:items-center lg:justify-center lg:gap-x-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-2">
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 140, scaleY: 0.15, scaleX: 0.6 }}
             animate={{ opacity: 1, y: 0, scaleY: 1, scaleX: 1 }}
             transition={{ type: 'spring', bounce: 0.25, duration: 0.8 }}
             style={{ originY: 1 }}
           >
-            <Postal gift={gift} placeholders={false} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[min(82vh,720px)] lg:w-[min(100%,58vh)] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+            <Postal gift={gift} placeholders={false} className="min-h-[min(118vw,580px)] lg:mx-auto lg:min-h-[calc(100dvh-72px-40px)] lg:w-[min(100%,calc((100dvh-112px)*0.68))] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-6 flex flex-col items-center gap-3 lg:mt-0 lg:items-stretch">
             <div className="mb-6 hidden lg:block">
