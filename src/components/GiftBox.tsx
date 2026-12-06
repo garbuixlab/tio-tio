@@ -41,10 +41,10 @@ const BODY: R[] = [
 const rects = (rs: R[]) => rs.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} fill="#FF716C" />);
 
 /** Capsa que tremola i després obre la tapa (open=true). */
-export default function GiftBox({ open, className = '' }: { open: boolean; className?: string }) {
+export default function GiftBox({ open, className = '', tight = false }: { open: boolean; className?: string; tight?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <svg viewBox="-10 -40 71 96" className={`pixelated overflow-visible ${className}`} aria-hidden>
+    <svg viewBox={tight ? '0 0 51 56' : '-10 -40 71 96'} className={`pixelated overflow-visible ${className}`} aria-hidden>
       <rect x="2.8" y="28" width="45.27" height="25.2" fill="#FFFFFF" />
       <g>{rects(BODY)}</g>
       <motion.g

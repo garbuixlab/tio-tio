@@ -1,12 +1,12 @@
 /*
- * Genera la postal com a imatge PNG (1080×1350, format feed de xarxes) per compartir-la.
- * Repinta el mateix disseny que <Postal> sobre un canvas.
+ * Genera la postal com a imatge PNG 1080×1920 (9:16, format stories) per compartir-la.
+ * Repinta el mateix disseny que <Postal> sobre un canvas, amb les mateixes proporcions (u = 1 % de l'amplada).
  */
-import { titleSize } from '../components/Postal';
-import { FLAKE_SRC, GIFT_SRC, TIOS, type Gift } from './model';
+import { shrinkStep, titleSize } from '../components/Postal';
+import { FLAKE_SRC, GARBUIX_RATIO, GARBUIX_SRC, GIFT_SRC, TIOS, type Gift } from './model';
 
 const W = 1080;
-const H = 1350;
+const H = 1920;
 const CORAL = '#FF716C';
 const INK = '#2B201E';
 
@@ -43,68 +43,98 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
     document.fonts.load('30px "Pixelify Sans"'),
   ]).catch(() => undefined);
   const t = TIOS[gift.tio] ?? TIOS[0];
-  const [tio, box, flake] = await Promise.all([loadImg(t.src), loadImg(GIFT_SRC), loadImg(FLAKE_SRC)]);
+  const [tio, box, flake, logo] = await Promise.all([loadImg(t.src), loadImg(GIFT_SRC), loadImg(FLAKE_SRC), loadImg(GARBUIX_SRC)]);
 
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-
-  // Fons crema i targeta blanca
-  ctx.fillStyle = '#FFF8EB';
-  ctx.fillRect(0, 0, W, H);
-  const cx = 70;
-  const cy = 70;
-  const cw = W - cx * 2;
-  const ch = H - cy * 2 - 50;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(cx, cy, cw, ch);
-
-  // Vores de punt de creu
-  const fs = 30;
-  for (let y = cy + 12; y + fs <= cy + ch - 6; y += fs + 2) {
-    ctx.drawImage(flake, cx + 8, y, fs, fs);
-    ctx.drawImage(flake, cx + cw - 8 - fs, y, fs, fs);
-  }
-
-  const px = cx + 80;
-  const inner = cw - 160;
-
-  // Títol
-  const size = (titleSize(gift.title, gift.scale) / 100) * inner;
-  ctx.fillStyle = CORAL;
   ctx.textBaseline = 'top';
-  ctx.font = `${size}px "Jacquarda Bastarda 9"`;
-  let y = cy + 70;
-  for (const line of wrap(ctx, gift.title.trim(), inner)) {
-    ctx.fillText(line, px, y);
-    y += size * 0.98;
-  }
-  if (gift.from.trim()) {
-    ctx.font = 'italic 40px "IBM Plex Serif"';
-    ctx.fillText(`– ${gift.from.trim()}`, px, y + 36);
+  const u = W / 100;
+
+  // Targeta blanca a sang i vores de punt de creu
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  const fs = 3.4 * u;
+  for (let y = 1.6 * u; y + fs <= H; y += fs) {
+    ctx.drawImage(flake, 0.6 * u + 0.3 * u, y, fs, fs);
+    ctx.drawImage(flake, W - 0.6 * u - 0.3 * u - fs, y, fs, fs);
   }
 
-  // Peu: text, tió i regal (de baix a dalt)
-  ctx.font = 'italic 40px "IBM Plex Serif"';
-  const msg = gift.message.trim() ? wrap(ctx, gift.message.trim(), inner) : [];
-  let by = cy + ch - 70 - msg.length * 52;
-  ctx.fillStyle = INK;
-  msg.forEach((l, i) => ctx.fillText(l, px, by + i * 52));
-  const tw = inner * 0.52;
+  const px = 9 * u;
+  const inner = W - 18 * u;
+  const title = gift.title.trim();
+  const from = gift.from.trim();
+  const message = gift.message.trim();
+  const setSpacing = (v: string) => {
+    if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = v;
+  };
+
+  // Peu: tió + regal i text de detall
+  const tw = inner * 0.5;
   const th = (tw * t.h) / t.w;
-  const gw = inner * 0.16;
+  const gw = inner * 0.15;
   const gh = (gw * 56) / 51;
-  by -= 36;
-  ctx.drawImage(tio, px, by - th, tw, th);
-  ctx.drawImage(box, px + tw + 30, by - gh - 2, gw, gh);
+  const fromH = from ? 3 * u + 4.4 * u * 1.25 : 0;
 
-  // Firma del web
+  // Mateix ordre d'encongiment que a la pantalla: títol, després text de detall, després títol
+  let k = 1;
+  let m = 1;
+  let size = 0;
+  let lines: string[] = [];
+  let msg: string[] = [];
+  let msgSize = 0;
+  let msgLh = 0;
+  for (let i = 0; i < 40; i++) {
+    msgSize = 4.6 * u * m;
+    msgLh = msgSize * 1.375;
+    ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
+    msg = message ? wrap(ctx, message, inner) : [];
+    size = (titleSize(title, gift.scale) / 100) * W * k;
+    ctx.font = `${size}px "Jacquarda Bastarda 9"`;
+    setSpacing(`${-0.04 * size}px`);
+    lines = wrap(ctx, title, inner);
+    const footH = th + (msg.length ? 4 * u + msg.length * msgLh : 0);
+    const need = lines.length * size * 0.8 + fromH + 4 * u + footH;
+    const next = need > H - 18 * u ? shrinkStep(k, m) : null;
+    if (!next) break;
+    [k, m] = next;
+  }
   ctx.fillStyle = CORAL;
-  ctx.font = '30px "Pixelify Sans"';
+  let y = 9 * u;
+  for (const line of lines) {
+    ctx.fillText(line, px, y);
+    y += size * 0.8;
+  }
+  setSpacing('0px');
+  if (from) {
+    ctx.font = `italic ${4.4 * u}px "IBM Plex Serif"`;
+    ctx.fillText(`– ${from}`, px, y + 3 * u);
+  }
+
+  // Baix, de baix a dalt
+  let by = H - 9 * u - msg.length * msgLh;
+  ctx.fillStyle = INK;
+  ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
+  msg.forEach((l, i) => ctx.fillText(l, px, by + i * msgLh + 0.6 * u));
+  if (msg.length) by -= 4 * u;
+  ctx.drawImage(tio, px, by - th, tw, th);
+  ctx.drawImage(box, px + tw + 3 * u, by - gh - 0.5 * u, gw, gh);
+
+  // Firma del web, discreta a baix
+  ctx.fillStyle = CORAL;
+  ctx.globalAlpha = 0.7;
+  ctx.font = `${2.4 * u}px "Pixelify Sans"`;
   ctx.textAlign = 'center';
-  ctx.fillText(`CAGA TIÓ · ${window.location.host.toUpperCase()}`, W / 2, H - 92);
+  ctx.fillText(`CAGA TIÓ · ${window.location.host.toUpperCase()}`, W / 2, H - 5.2 * u);
+  ctx.globalAlpha = 1;
+
+  // Logo de Garbuix, petit, a baix a la dreta (com a la postal)
+  const lw = 15 * u;
+  const lh = lw / GARBUIX_RATIO;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(logo, W - 9 * u - lw, H - 3.4 * u - lh, lw, lh);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No s’ha pogut crear la imatge'))), 'image/png'));
 }

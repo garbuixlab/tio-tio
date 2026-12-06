@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { isSoundOn, onSoundChange, setSound } from '../lib/sound';
+import { FLAKE_SRC } from '../lib/model';
 
 /** Cantonades esglaonades (pixel art). */
 export const notch = (u = '6px') =>
@@ -162,7 +163,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
             style={{ clipPath: 'polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% 100%,0 100%)' }}
           >
             <div className="flex items-start justify-between">
-              <h2 id="howto-title" className="font-goth text-[40px] leading-none text-coral">
+              <h2 id="howto-title" className="font-goth text-[40px] leading-[0.8] tracking-[-0.04em] text-coral">
                 Com funciona?
               </h2>
               <button type="button" onClick={onClose} aria-label="Tanca" className="-mr-2 -mt-2 grid h-11 w-11 place-items-center font-pixel text-[28px] text-coral">
@@ -189,5 +190,19 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Floc de neu del disseny (coral), per decorar títols: «❄ Tria el teu tió ❄». */
+export function Flake({ className = 'h-6 w-6' }: { className?: string }) {
+  return <img src={FLAKE_SRC} alt="" aria-hidden draggable={false} className={`pixelated inline-block shrink-0 ${className}`} />;
+}
+
+/** Comptador de caràcters «12/54». */
+export function Count({ n, max }: { n: number; max: number }) {
+  return (
+    <span className={`tabular-nums ${n >= max ? 'text-coral' : 'text-muted'}`}>
+      {n}/{max}
+    </span>
   );
 }

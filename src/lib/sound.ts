@@ -7,29 +7,35 @@
  */
 type Note = readonly [number, number];
 
-// Do major, 2/4. «Ca-ga ti-ó, a-met-lles i tor-ró, no ca-guis a-ren-ga-des que són mas-sa sa-la-des, ca-ga tor-rons que són més bons!»
+/*
+ * «El tió de Nadal», transcrita de la versió de referència (Sol major, ~100 bpm).
+ * La tonada gira sobre Sol–La amb l'anacrusi «Re Re» i el motiu «Sol Fa# Sol La · Sol».
+ * Una octava amunt perquè soni a consola de 8 bits. Corxera = 0,5 temps.
+ */
+const G = 79, A = 81, Fs = 78, D = 74, B = 83;
 const MELODY: Note[] = [
-  // Ca-ga ti-ó
-  [67, 0.5], [67, 0.5], [64, 0.5], [67, 0.5],
-  // a-met-lles i tor-ró
-  [69, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [67, 1], [0, 1],
-  // no ca-guis a-ren-ga-des
-  [65, 0.5], [65, 0.5], [65, 0.5], [64, 0.5], [62, 0.5], [62, 0.5], [64, 1],
-  // que són mas-sa sa-la-des
-  [64, 0.5], [64, 0.5], [64, 0.5], [62, 0.5], [60, 0.5], [60, 0.5], [62, 1],
-  // ca-ga tor-rons
-  [67, 0.5], [67, 0.5], [69, 0.5], [71, 0.5], [72, 1],
-  // que són més bons!
-  [71, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [60, 1.5], [0, 1.5],
+  // Tió, tió… (Sol Sol Sol La · Sol) ×2
+  [G, 0.5], [G, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
+  [G, 0.5], [G, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
+  // Re Re · Sol Fa# Sol La · Sol ×2
+  [D, 0.5], [D, 0.5], [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1],
+  [D, 0.5], [D, 0.5], [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1],
+  // Fa# Sol La · Sol / Sol Fa# Sol La · Sol
+  [0, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1], [0, 1],
+  [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
+  // Pica, pica! (Sol La Sol La…) i tancament Re Re · Sol
+  [G, 0.5], [A, 0.5], [G, 0.5], [A, 0.5], [G, 0.5], [B, 0.5], [A, 1],
+  [D, 0.5], [D, 0.5], [G, 1], [0, 2],
 ];
-// Baix: una nota per compàs (2 temps) seguint l'harmonia.
-const BASS: Note[] = [
-  [48, 2], [53, 1], [48, 1], [43, 2],
-  [50, 2], [43, 2], [48, 2], [43, 2],
-  [48, 2], [53, 1], [55, 1], [48, 2], [48, 2],
-];
+// Baix «oom-pah» (fonamental / quinta) seguint els acords: G G G G D G D G (un per compàs de 4 temps).
+const bar = (root: number, fifth: number): Note[] => [[root, 1], [fifth, 1], [root, 1], [fifth, 1]];
+const GB = bar(43, 50);
+const DB = bar(38, 45);
+const BASS: Note[] = [...GB, ...GB, ...GB, ...GB, ...DB, ...GB, ...DB, ...GB];
+// Percussió: «txic» de soroll a cada contratemps.
+const HATS: Note[] = Array.from({ length: 64 }, (_, i) => [i % 2 ? 1 : 0, 0.5] as Note);
 
-const BPM = 108;
+const BPM = 100;
 const BEAT = 60 / BPM;
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -56,10 +62,10 @@ function ensure(): AudioContext | null {
   master.gain.value = enabled ? 1 : 0;
   master.connect(ctx.destination);
   musicGain = ctx.createGain();
-  musicGain.gain.value = 0.05; // fluixet
+  musicGain.gain.value = 0.045; // fluixet
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 1600;
+  lp.frequency.value = 3200;
   musicGain.connect(lp).connect(master);
   return ctx;
 }
@@ -99,12 +105,38 @@ function startMusic() {
       }
     };
   };
-  const lead = track(MELODY, 'square', 0.55, 0.92);
-  const bass = track(BASS, 'triangle', 0.9, 0.9);
+  const lead = track(MELODY, 'square', 0.5, 0.8);
+  const bass = track(BASS, 'triangle', 1, 0.7);
+  // Soroll blanc curt per a la percussió.
+  const noise = c.createBuffer(1, c.sampleRate * 0.05, c.sampleRate);
+  const nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  let hi = 0;
+  let hat = t0;
+  const hats = (horizon: number) => {
+    while (hat < horizon) {
+      const [on, d] = HATS[hi];
+      if (on && hat >= c.currentTime) {
+        const src = c.createBufferSource();
+        const g = c.createGain();
+        const hp = c.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 6000;
+        src.buffer = noise;
+        g.gain.setValueAtTime(0.25, hat);
+        g.gain.exponentialRampToValueAtTime(0.001, hat + 0.04);
+        src.connect(hp).connect(g).connect(musicGain!);
+        src.start(hat);
+      }
+      hat += d * BEAT;
+      hi = (hi + 1) % HATS.length;
+    }
+  };
   const tick = () => {
     const horizon = c.currentTime + 1.2;
     lead(horizon);
     bass(horizon);
+    hats(horizon);
   };
   tick();
   timer = window.setInterval(tick, 250);

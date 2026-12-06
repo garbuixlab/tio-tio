@@ -5,8 +5,28 @@ import TioStage from '../components/TioStage';
 import { GothLink, HowTo, PixelButton } from '../components/ui';
 import DesktopNav from '../components/DesktopNav';
 import { navigate } from '../lib/router';
+import { TIOS } from '../lib/model';
 
-export default function Home({ tio }: { tio: number }) {
+/** Cada cop que es carrega la pàgina surt un tió diferent (mai el mateix que la darrera vegada). */
+const HOME_TIO = (() => {
+  const KEY = 'caga-tio:home-tio';
+  let last = -1;
+  try {
+    last = Number(localStorage.getItem(KEY) ?? -1);
+  } catch {
+    /* sense localStorage: tant és */
+  }
+  const options = TIOS.map((_, i) => i).filter((i) => i !== last);
+  const pick = options[Math.floor(Math.random() * options.length)] ?? 0;
+  try {
+    localStorage.setItem(KEY, String(pick));
+  } catch {
+    /* ignora */
+  }
+  return pick;
+})();
+
+export default function Home() {
   const [help, setHelp] = useState(false);
   return (
     <>
@@ -16,7 +36,7 @@ export default function Home({ tio }: { tio: number }) {
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', bounce: 0.3, duration: 0.6 }}
-        className="text-center font-goth text-[clamp(88px,31vw,156px)] leading-[0.8] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(96px,min(11.5vw,21vh),180px)]"
+        className="text-center font-goth text-[clamp(88px,31vw,156px)] leading-[0.8] tracking-[-0.04em] text-coral lg:col-start-1 lg:row-start-2 lg:text-left lg:text-[clamp(96px,min(11.5vw,21vh),180px)]"
       >
         Bon
         <br />
@@ -24,7 +44,7 @@ export default function Home({ tio }: { tio: number }) {
       </motion.h1>
 
       <div className="min-h-2 flex-1 lg:hidden" />
-      <TioStage tio={tio} onHit={() => 'item'} className="mx-auto aspect-[10/7.4] w-full max-w-[400px] lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:max-h-full lg:w-[min(100%,calc((100dvh-140px)*1.35))] lg:max-w-[640px] lg:self-center" />
+      <TioStage tio={HOME_TIO} onHit={() => null} className="mx-auto aspect-[10/7] w-full max-w-[400px] lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:max-h-full lg:w-[min(100%,calc((100dvh-140px)*1.35))] lg:max-w-[640px] lg:self-center" />
 
       <p className="mt-3 text-balance text-center text-[clamp(26px,8vw,34px)] italic leading-[1.15] text-coral lg:col-start-1 lg:row-start-3 lg:mt-8 lg:max-w-[460px] lg:text-left lg:text-[34px]">
         Envia el teu missatge de Nadal fent cagar el tió

@@ -18,10 +18,10 @@ body {
   background: #ffd9d6;
 }
 
-/* Amb ratolí, el pal fa de cursor a les zones on es pot picar. */
+/* Amb ratolí, el pal fa de cursor a tota la pàgina on hi ha un tió per picar. */
 @media (pointer: fine) {
-  .stick-zone,
-  .stick-zone * {
+  .stick-page,
+  .stick-page * {
     cursor: none !important;
   }
 }

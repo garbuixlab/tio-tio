@@ -1,10 +1,10 @@
 /* Configura el regal: títol, text, qui l'envia, quants cops i quin tió. */
 import { useEffect, useRef, useState } from 'react';
-import { BackButton, PixelButton } from '../components/ui';
+import { BackButton, Count, Flake, PixelButton } from '../components/ui';
 import Postal from '../components/Postal';
 import DesktopNav from '../components/DesktopNav';
-import { navigate } from '../lib/router';
-import { clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
+import { backTo, navigate } from '../lib/router';
+import { limitLines, MESSAGE_LINES, clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
 const box = 'w-full bg-paper px-4 py-3 outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_#FF716C]';
 
@@ -139,7 +139,7 @@ function TioPicker({ value, onChange }: { value: number; onChange: (i: number) =
 function TioGrid({ value, onChange }: { value: number; onChange: (i: number) => void }) {
   return (
     <div>
-      <div role="radiogroup" aria-label="Tria el teu tió" className="grid grid-cols-5 gap-2">
+      <div role="radiogroup" aria-label="Tria el teu tió" className="grid grid-cols-4 gap-2">
         {TIOS.map((t, i) => (
           <button
             key={t.id}
@@ -196,16 +196,14 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
     <main className="mx-auto max-w-[480px] px-5 pb-[calc(110px+env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] lg:grid lg:h-[calc(100dvh-72px)] lg:max-w-none lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-20 lg:overflow-hidden lg:px-14 lg:pb-8 lg:pt-6">
       <div className="lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
       <div className="-ml-3 h-11 lg:hidden">
-        <BackButton onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} />
+        <BackButton onClick={() => backTo('/')} />
       </div>
-      <h1 className="font-goth text-[clamp(36px,11.2vw,52px)] leading-[0.95] text-coral lg:sr-only">Configura el regal</h1>
+      <h1 className="font-goth text-[clamp(36px,11.6vw,54px)] leading-[0.8] tracking-[-0.04em] text-coral lg:sr-only">Configura el regal</h1>
       <p className="mt-2 text-[17px] italic leading-snug text-ink lg:mt-0 lg:text-[15px] lg:text-ink/70 [@media(min-width:1024px)_and_(max-height:800px)]:hidden">Digues com ha de ser el val que veurà la persona a qui envies el regal.</p>
 
       <div className="mt-7 space-y-6 lg:-mr-3 lg:mt-4 lg:min-h-0 lg:flex-initial lg:space-y-4 lg:overflow-y-auto lg:pr-3 [@media(min-width:1024px)_and_(max-height:800px)]:mt-0 [@media(min-width:1024px)_and_(max-height:800px)]:space-y-3">
         <div>
-          <Label htmlFor="title" hint={`(Màxim ${TITLE_MAX})`}>
-            Títol
-          </Label>
+          <Label htmlFor="title">Títol</Label>
           <textarea
             id="title"
             ref={titleRef}
@@ -216,15 +214,13 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
             placeholder="Escriu aquí el teu títol pel val de regal"
             aria-invalid={tried && missing}
             aria-describedby="title-err"
-            className={`${box} resize-none font-goth text-[30px] leading-[1.05] text-coral placeholder:text-coral-ghost ${tried && missing ? 'shadow-[inset_0_0_0_2px_#FF716C]' : ''}`}
+            className={`${box} resize-none font-goth text-[30px] leading-[0.85] tracking-[-0.04em] text-coral placeholder:text-coral-ghost ${tried && missing ? 'shadow-[inset_0_0_0_2px_#FF716C]' : ''}`}
           />
           <div className="mt-1 flex justify-between text-[13px]">
             <span id="title-err" className="italic text-coral">
               {tried && missing ? 'El regal necessita un títol.' : ''}
             </span>
-            <span className="tabular-nums text-muted">
-              {gift.title.length}/{TITLE_MAX}
-            </span>
+            <Count n={gift.title.length} max={TITLE_MAX} />
           </div>
         </div>
 
@@ -235,10 +231,14 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
             rows={3}
             maxLength={MESSAGE_MAX}
             value={gift.message}
-            onChange={(e) => update({ message: e.target.value })}
+            onChange={(e) => update({ message: limitLines(e.target.value) })}
             placeholder={PLACEHOLDER_MESSAGE}
             className={`${box} resize-none text-[16px] italic leading-snug placeholder:text-ink/35 lg:h-[72px]`}
           />
+          <div className="mt-1 flex justify-between text-[13px]">
+            <span className="italic text-muted">{gift.message.split('\n').length >= MESSAGE_LINES ? `Màxim ${MESSAGE_LINES} línies` : ''}</span>
+            <Count n={gift.message.length} max={MESSAGE_MAX} />
+          </div>
         </div>
 
         <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
@@ -253,6 +253,9 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
             placeholder="El teu nom"
             className={`${box} h-12 text-[16px] italic placeholder:text-ink/35`}
           />
+          <div className="mt-1 flex justify-end text-[13px]">
+            <Count n={gift.from.length} max={NAME_MAX} />
+          </div>
         </div>
 
         <div>
@@ -275,13 +278,15 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
         </div>
 
         <div>
-          <p className="text-center font-goth text-[28px] text-coral lg:text-left lg:text-[24px]">
-            <span aria-hidden>✻ </span>Tria el teu tió<span aria-hidden> ✻</span>
+          <p className="flex items-center justify-center gap-3 font-goth text-[28px] leading-[0.8] tracking-[-0.04em] text-coral lg:justify-start lg:text-[24px]">
+            <Flake className="h-7 w-7 lg:h-5 lg:w-5" />
+            Tria el teu tió
+            <Flake className="h-7 w-7 lg:h-5 lg:w-5" />
           </p>
-          <div className="lg:hidden">
+          <div className="mt-6 lg:hidden">
             <TioPicker value={gift.tio} onChange={(i) => i !== gift.tio && update({ tio: i })} />
           </div>
-          <div className="mt-3 hidden lg:block [@media(min-width:1024px)_and_(max-height:760px)]:mt-1">
+          <div className="mt-5 hidden lg:block [@media(min-width:1024px)_and_(max-height:760px)]:mt-3">
             <TioGrid value={gift.tio} onChange={(i) => update({ tio: i })} />
           </div>
         </div>
@@ -298,10 +303,12 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
       {/* Escriptori: la postal en directe, fixa mentre omples el formulari */}
       <aside className="hidden lg:flex lg:min-h-0 lg:flex-col lg:items-end" aria-label="Vista prèvia de la postal">
         <div>
-          <p className="mb-3 text-center font-goth text-[24px] leading-none text-coral">
-            <span aria-hidden>✻ </span>Així es veurà<span aria-hidden> ✻</span>
+          <p className="mb-3 flex items-center justify-center gap-3 font-goth text-[24px] leading-none text-coral">
+            <Flake className="h-5 w-5" />
+            Així es veurà
+            <Flake className="h-5 w-5" />
           </p>
-          <Postal gift={gift} className="h-[calc(100dvh-176px)] min-h-[calc(100dvh-176px)] w-[calc((100dvh-176px)*0.7095)] overflow-hidden shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+          <Postal gift={gift} className="h-[calc(100dvh-176px)] w-[calc((100dvh-176px)*0.5625)] shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
         </div>
       </aside>
     </main>

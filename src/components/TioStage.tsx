@@ -1,44 +1,97 @@
 /*
  * Escena del tió amb el pal.
- *  - Amb ratolí: el pal (SVG) fa de cursor dins l'escena i, en clicar, pica.
+ *  - Amb ratolí: el pal fa de cursor dins l'escena i, en clicar, pica.
  *  - Amb el dit: en tocar, el pal apareix on has tocat i pica.
- *  - Quan el cop encerta el tió, aquest s'aixafa i (segons `onHit`) caga una cosa o el regal.
+ *  - Quan el cop encerta el tió, aquest s'aixafa i tanca els ulls; segons `onHit` caga una cosa o el regal,
+ *    que cauen a terra, a sota del tió.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { GIFT_SRC, STICK_SRC, TIOS } from '../lib/model';
+import { TIOS } from '../lib/model';
 import { DROPS } from '../lib/sprites';
 import { sfxHit, sfxPlop, sfxTada, unlockAudio } from '../lib/sound';
 import { Pix } from './Pix';
+import Stick from './Stick';
+import GiftBox from './GiftBox';
 
 export type HitResult = 'item' | 'gift' | null;
 
 interface Drop {
   id: number;
   idx: number;
-  /** On aterra (en % de l'amplada de l'escena) */
+  /** On aterra: esquerra i alçada des de terra (en % de l'escena). */
   landX: number;
+  landY: number;
   rot: number;
 }
 
-const STICK_W = 64; // px
-const STICK_H = (STICK_W * 209) / 124;
+/** Al SVG del pal, cada píxel fa 6,52 unitats sobre 124 d'amplada. */
+const STICK_PX = 6.52;
+const STICK_VW = 124;
+const DROP_W = 17; // % de l'amplada de l'escena
+const CREAM = '#FFF8EB';
+/** Lloc del regal final (centre, a terra): les coses que caga no hi cauen mai, perquè el regal quedi sol i es vegi clar. */
+const GIFT_LEFT = 36;
+const GIFT_W = 28;
+const GAP = 4;
+/** Posició d'una cosa que cau: a l'esquerra o a la dreta del lloc del regal. */
+const dropX = () => {
+  const leftMax = GIFT_LEFT - GAP - DROP_W; // fins aquí pot començar per l'esquerra
+  const rightMin = GIFT_LEFT + GIFT_W + GAP;
+  const rightMax = 100 - DROP_W - 1;
+  return Math.random() < 0.5 ? 1 + Math.random() * (leftMax - 1) : rightMin + Math.random() * (rightMax - rightMin);
+};
+
+/**
+ * Ulls tancats: tapa cada ull i hi dibuixa una ratlla corbada cap avall (com un somriure), en la quadrícula de píxels del tió.
+ * Caixa de l'ull [x, y, w, h] en unitats del SVG; `px` és la mida d'un píxel.
+ */
+function ClosedEyes({ tio }: { tio: (typeof TIOS)[number] }) {
+  const p = tio.px;
+  return (
+    <svg viewBox={`0 0 ${tio.w} ${tio.h}`} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      {(tio.eyes as readonly (readonly number[])[]).map(([x, y, w, h], i) => {
+        const base = y + h - p; // fila de baix de l'ull
+        return (
+          <g key={i} fill="#FF716C">
+            <rect x={x - 0.5} y={y - 0.5} width={w + 1} height={h + 1} fill={CREAM} />
+            <rect x={x - p} y={base - p} width={p} height={p} />
+            <rect x={x} y={base} width={w} height={p} />
+            <rect x={x + w} y={base - p} width={p} height={p} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** El dormilega es desperta: tapa les ZZZ i els ulls tancats i hi pinta els ulls oberts. */
+function WakeUp({ tio }: { tio: Extract<(typeof TIOS)[number], { wake: unknown }> }) {
+  return (
+    <svg viewBox={`0 0 ${tio.w} ${tio.h}`} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      {tio.wake.hide.map(([x, y, w, h], i) => (
+        <rect key={`h${i}`} x={x - 0.5} y={y - 0.5} width={w + 1} height={h + 1} fill={CREAM} />
+      ))}
+      {tio.wake.draw.map(([x, y, w, h], i) => (
+        <rect key={`d${i}`} x={x} y={y} width={w} height={h} fill="#FF716C" />
+      ))}
+    </svg>
+  );
+}
 
 export default function TioStage({
   tio,
   onHit,
   onGift,
-  keepDrops = false,
   className = '',
   children,
 }: {
   tio: number;
-  /** Cada cop encertat: retorna què caga el tió. */
+  /** Cada cop encertat: retorna què caga el tió (null = només es mou). */
   onHit?: () => HitResult;
   /** Toc al regal un cop ha sortit. */
   onGift?: () => void;
-  /** Les coses cagades es queden a terra (receptor) o desapareixen (portada). */
-  keepDrops?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -46,33 +99,60 @@ export default function TioStage({
   const zone = useRef<HTMLDivElement>(null);
   const tioRef = useRef<HTMLButtonElement>(null);
   const stick = useRef<HTMLDivElement>(null);
-  const swingT = useRef<number[]>([]);
+  const timers = useRef<number[]>([]);
+  const eyesT = useRef<number>(0);
   const [stickOn, setStickOn] = useState(false);
   const [swing, setSwing] = useState(false);
+  const [ouch, setOuch] = useState(false);
   const [drops, setDrops] = useState<Drop[]>([]);
   const [gift, setGift] = useState(false);
+  const [stickW, setStickW] = useState(96);
   const tioAnim = useAnimationControls();
   const t = TIOS[tio] ?? TIOS[0];
+  // Si el tió caga, es deixa espai a sota perquè hi caiguin les coses.
+  const withGround = !!onGift;
 
-  useEffect(() => () => swingT.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout);
+      clearTimeout(eyesT.current);
+    },
+    [],
+  );
 
+  // El pal s'escala perquè el seu píxel faci el mateix que el del tió en pantalla.
+  useEffect(() => {
+    const el = tioRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const tioPx = (el.clientWidth / t.w) * t.px;
+      if (tioPx > 0) setStickW((tioPx * STICK_VW) / STICK_PX);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [t]);
+
+  const stickWRef = useRef(stickW);
+  stickWRef.current = stickW;
+  /** Posa la punta del pal (cantonada superior esquerra) just on és el punter. Coordenades de pantalla. */
   const place = (x: number, y: number) => {
-    const r = zone.current?.getBoundingClientRect();
-    if (!r || !stick.current) return;
-    // La punta del pal (cantonada superior esquerra) queda just on és el punter.
-    stick.current.style.transform = `translate3d(${x - r.left - 6}px, ${y - r.top - 8}px, 0)`;
+    if (!stick.current) return;
+    const k = stickWRef.current / STICK_VW;
+    stick.current.style.transform = `translate3d(${x - 13 * k}px, ${y - 16 * k}px, 0)`;
   };
 
   const doSwing = () => {
-    swingT.current.forEach(clearTimeout);
     setSwing(true);
-    swingT.current = [window.setTimeout(() => setSwing(false), 110)];
+    timers.current.push(window.setTimeout(() => setSwing(false), 110));
   };
 
   const strike = useCallback(() => {
     unlockAudio();
     sfxHit();
     navigator.vibrate?.(12);
+    setOuch(true);
+    clearTimeout(eyesT.current);
+    eyesT.current = window.setTimeout(() => setOuch(false), 380);
     void tioAnim.start({
       scaleY: [1, 0.86, 1.05, 1],
       scaleX: [1, 1.08, 0.97, 1],
@@ -82,49 +162,74 @@ export default function TioStage({
     const res = onHit?.() ?? null;
     if (res === 'item') {
       sfxPlop();
-      const d: Drop = { id: Date.now() + Math.random(), idx: Math.floor(Math.random() * DROPS.length), landX: 4 + Math.random() * 82, rot: (Math.random() - 0.5) * 50 };
-      setDrops((ds) => [...ds.slice(keepDrops ? -14 : -4), d]);
-      if (!keepDrops) window.setTimeout(() => setDrops((ds) => ds.filter((x) => x.id !== d.id)), 1600);
+      const d: Drop = {
+        id: Date.now() + Math.random(),
+        idx: Math.floor(Math.random() * DROPS.length),
+        landX: dropX(),
+        landY: Math.random() * 9,
+        rot: (Math.random() - 0.5) * 40,
+      };
+      setDrops((ds) => [...ds.slice(-11), d]);
     } else if (res === 'gift') {
       window.setTimeout(sfxTada, 120);
       navigator.vibrate?.([30, 40, 30, 40, 120]);
       setGift(true);
     }
-  }, [onHit, keepDrops, reduce, tioAnim]);
+  }, [onHit, reduce, tioAnim]);
 
   const onTio = (x: number, y: number) => {
     const r = tioRef.current?.getBoundingClientRect();
     return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
 
+  /*
+   * Amb ratolí, el pal és el cursor de tota la pàgina mentre l'escena és a la pantalla
+   * (la classe `stick-page` amaga el cursor del sistema). Clicar a qualsevol lloc fa el gest de picar.
+   */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('stick-page');
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      place(e.clientX, e.clientY);
+      setStickOn(true);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      place(e.clientX, e.clientY);
+      doSwing();
+    };
+    const leave = () => setStickOn(false);
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerdown', down);
+    document.documentElement.addEventListener('mouseleave', leave);
+    return () => {
+      root.classList.remove('stick-page');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', down);
+      document.documentElement.removeEventListener('mouseleave', leave);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('[data-gift]')) return;
-    place(e.clientX, e.clientY);
+    // Amb el dit: el pal apareix on has tocat i pica (amb ratolí ja ho fa el cursor).
     if (e.pointerType !== 'mouse') {
+      place(e.clientX, e.clientY);
       setStickOn(true);
-      swingT.current.push(window.setTimeout(() => setStickOn(false), 520));
+      timers.current.push(window.setTimeout(() => setStickOn(false), 520));
+      doSwing();
     }
-    doSwing();
     if (onTio(e.clientX, e.clientY)) strike();
   };
 
   return (
     <div
       ref={zone}
-      className={`stick-zone relative select-none touch-manipulation ${className}`}
+      className={`relative select-none touch-manipulation ${className}`}
       onPointerDown={onPointerDown}
-      onPointerMove={(e) => {
-        if (e.pointerType === 'mouse') {
-          place(e.clientX, e.clientY);
-          if (!stickOn) setStickOn(true);
-        }
-      }}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && setStickOn(false)}
     >
-      {/* Terra */}
-      <div aria-hidden className="absolute inset-x-[4%] bottom-[3%] h-[3px] bg-[repeating-linear-gradient(90deg,#FF716C_0_6px,transparent_6px_12px)] opacity-50" />
-
-      {/* Tió */}
+      {/* Tió, centrat */}
       <button
         ref={tioRef}
         type="button"
@@ -136,37 +241,35 @@ export default function TioStage({
             strike();
           }
         }}
-        className="absolute bottom-[15%] left-[3%] w-[80%] focus-visible:outline-offset-8"
+        className={`absolute left-[8%] w-[84%] focus-visible:outline-offset-8 ${withGround ? 'top-[2%]' : 'bottom-[4%]'}`}
       >
-        <motion.img
-          src={t.src}
-          alt={`Tió: ${t.label}`}
-          draggable={false}
-          animate={tioAnim}
-          style={{ originY: 1 }}
-          className="pixelated block h-auto w-full"
-        />
+        <motion.div animate={tioAnim} style={{ originY: 1 }} className="relative">
+          <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated block h-auto w-full" />
+          {ouch && ('wake' in t ? <WakeUp tio={t} /> : <ClosedEyes tio={t} />)}
+        </motion.div>
       </button>
 
-      {/* El que caga */}
+      {/* El que caga: surt pel darrere i cau a terra, a sota del tió */}
       {drops.map((d) => {
         const D = DROPS[d.idx];
+        // Sortida: la cua del tió (≈ 82 % d'amplada, a l'alçada de les potes).
+        const fromX = ((82 - d.landX - DROP_W / 2) / DROP_W) * 100;
         return (
           <motion.div
             key={d.id}
             aria-hidden
-            className="pointer-events-none absolute bottom-[3%] w-[11%]"
-            style={{ left: `${d.landX}%` }}
-            initial={reduce ? { opacity: 0 } : { x: `${(72 - d.landX) * 9}%`, y: '-380%', scale: 0.4, rotate: 0, opacity: 1 }}
-            animate={reduce ? { opacity: keepDrops ? 1 : [1, 1, 0] } : { x: '0%', y: ['-380%', '-560%', '0%', '-30%', '0%'], scale: 1, rotate: d.rot, opacity: keepDrops ? 1 : [1, 1, 1, 1, 0] }}
-            transition={{ duration: keepDrops ? 0.75 : 1.5, times: keepDrops ? [0, 0.3, 0.7, 0.85, 1] : [0, 0.15, 0.4, 0.5, 1], ease: 'easeOut' }}
+            className="pointer-events-none absolute"
+            style={{ left: `${d.landX}%`, bottom: `${2 + d.landY}%`, width: `${DROP_W}%` }}
+            initial={reduce ? { opacity: 0 } : { x: `${fromX}%`, y: '-190%', scale: 0.35, rotate: 0 }}
+            animate={reduce ? { opacity: 1 } : { x: '0%', y: ['-190%', '-260%', '0%', '-18%', '0%'], scale: 1, rotate: d.rot }}
+            transition={{ duration: 0.8, times: [0, 0.25, 0.7, 0.85, 1], ease: 'easeOut' }}
           >
             <Pix sprite={D.sprite} className="h-auto w-full" />
           </motion.div>
         );
       })}
 
-      {/* El regal */}
+      {/* El regal: cau al mig, a sota del tió, i batega */}
       <AnimatePresence>
         {gift && (
           <motion.button
@@ -174,44 +277,44 @@ export default function TioStage({
             type="button"
             onClick={onGift}
             aria-label="Obre el regal"
-            className="absolute bottom-[3%] right-[2%] z-10 w-[24%]"
-            initial={reduce ? { opacity: 0 } : { x: '-80%', y: '-140%', scale: 0.3, rotate: -30 }}
-            animate={reduce ? { opacity: 1 } : { x: '0%', y: ['-140%', '-220%', '0%', '-12%', '0%'], scale: 1, rotate: 0 }}
+            className="absolute bottom-[3%] z-10"
+            style={{ left: `${GIFT_LEFT}%`, width: `${GIFT_W}%` }}
+            initial={reduce ? { opacity: 0 } : { x: '60%', y: '-120%', scale: 0.3, rotate: -30 }}
+            animate={reduce ? { opacity: 1 } : { x: '0%', y: ['-120%', '-170%', '0%', '-10%', '0%'], scale: 1, rotate: 0 }}
             transition={{ duration: 0.9, ease: 'easeOut' }}
           >
-            <motion.img
-              src={GIFT_SRC}
-              alt=""
-              draggable={false}
-              className="pixelated block h-auto w-full"
+            <motion.div
               animate={reduce ? undefined : { scale: [1, 1.08, 1], rotate: [0, -4, 4, 0] }}
               transition={{ delay: 1, duration: 0.9, repeat: Infinity, repeatDelay: 0.4 }}
-            />
+            >
+              {/* Amb farcit, perquè tapi el que hi ha a terra */}
+              <GiftBox open={false} tight className="block h-auto w-full" />
+            </motion.div>
           </motion.button>
         )}
       </AnimatePresence>
 
       {children}
 
-      {/* Pal */}
-      <div
+      {/* Pal (farcit del color del fons perquè tapi el tió), per sobre de tota la pàgina */}
+      {createPortal(
+<div
         ref={stick}
         aria-hidden
-        className="pointer-events-none absolute left-0 top-0 z-20"
-        style={{ width: STICK_W, height: STICK_H, opacity: stickOn ? 1 : 0, transition: 'opacity 120ms' }}
+        className="pointer-events-none fixed left-0 top-0 z-[60]"
+        style={{ width: stickW, height: (stickW * 209) / STICK_VW, opacity: stickOn ? 1 : 0, transition: 'opacity 120ms' }}
       >
-        <img
-          src={STICK_SRC}
-          alt=""
-          draggable={false}
-          className="pixelated h-full w-full"
+        <Stick
+          className="h-full w-full"
           style={{
             transformOrigin: '100% 100%',
             transform: `rotate(${swing ? -4 : 12}deg)`,
             transition: swing ? 'transform 70ms ease-in' : 'transform 220ms cubic-bezier(.2,.8,.3,1.2)',
           }}
         />
-      </div>
+      </div>,
+        document.body,
+      )}
     </div>
   );
 }

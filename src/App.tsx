@@ -35,7 +35,7 @@ export default function App() {
         <SoundToggle />
       </div>
       <div className="relative z-10">
-        {route === 'home' && <Home tio={gift.tio} />}
+        {route === 'home' && <Home />}
         {route === 'crea' && <Configure gift={gift} update={update} />}
         {route === 'postal' && <Result gift={gift} update={update} />}
         {route === 'rep' && <Receive />}
