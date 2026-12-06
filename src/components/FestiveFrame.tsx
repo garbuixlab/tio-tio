@@ -1,7 +1,7 @@
 /*
- * Marc nadalenc, només blau i sobre la retícula (cel·les de `p` px), quadrat (1:1).
+ * Marc nadalenc, només blau i sobre la retícula (cel·les de `p` px): fa tota l'amplada i és quadrat (1:1) si hi cap.
  * Vora de jersei de Nadal: línia · buit · sanefa de creus («+» i «×» alternades, «×» als cantons) · buit · línia.
- * La mida es tria perquè la sanefa quedi simètrica i tanqui justa a cada cantó.
+ * Els motius es reparteixen igual a cada costat perquè la sanefa sigui simètrica i tanqui amb × a cada cantó.
  * `children` rep la mida interior (px) perquè el contingut s'hi pugui encaixar.
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -15,33 +15,36 @@ export const FRAME_INSET = BORDER + PAD;
 const PLUS = ['.#.', '###', '.#.'];
 const CROSS = ['#.#', '.#.', '#.#'];
 
-/** Costat (en cel·les) més gran que hi cap i que fa la sanefa simètrica: 15 + 8·m. */
-export function frameSide(maxCells: number) {
-  return maxCells < 15 ? 0 : 15 + 8 * Math.floor((maxCells - 15) / 8);
+/** Posicions dels motius al llarg d'un costat de n cel·les: de 2 a n-5, en nombre senar (× als dos extrems), repartits igual. */
+function motifPos(n: number) {
+  const span = n - 7;
+  let k = Math.floor(span / 4) + 1;
+  if (k % 2 === 0) k -= 1;
+  if (k < 2) return [2];
+  return Array.from({ length: k }, (_, i) => 2 + Math.round((i * span) / (k - 1)));
 }
 
-/** Les files del marc (n×n) com a sprite. */
-function frameRows(n: number) {
-  const g = Array.from({ length: n }, () => Array<string>(n).fill('.'));
+/** Les files del marc (cols×rows) com a sprite. */
+function frameRows(cols: number, rows: number) {
+  const g = Array.from({ length: rows }, () => Array<string>(cols).fill('.'));
   const set = (x: number, y: number) => (g[y][x] = '#');
   // Línies exterior (0) i interior (6)
-  for (const o of [0, BORDER - 1])
-    for (let i = o; i < n - o; i++) {
-      set(i, o);
-      set(i, n - 1 - o);
-      set(o, i);
-      set(n - 1 - o, i);
-    }
-  // Sanefa: motius de 3×3 cada 4 cel·les al llarg de l'anell (de 2 a n-3), alternant × i +; els cantons són ×.
+  for (const o of [0, BORDER - 1]) {
+    for (let x = o; x < cols - o; x++) (set(x, o), set(x, rows - 1 - o));
+    for (let y = o; y < rows - o; y++) (set(o, y), set(cols - 1 - o, y));
+  }
+  // Sanefa de 3×3 alternant × i +; els cantons són ×.
   const stamp = (m: string[], x: number, y: number) => m.forEach((r, j) => [...r].forEach((c, i) => c === '#' && set(x + i, y + j)));
-  const last = n - 5;
-  for (let k = 0, x = 2; x <= last; k++, x += 4) {
+  motifPos(cols).forEach((x, k) => {
     const m = k % 2 === 0 ? CROSS : PLUS;
     stamp(m, x, 2);
-    stamp(m, x, last);
-    stamp(m, 2, x);
-    stamp(m, last, x);
-  }
+    stamp(m, x, rows - 5);
+  });
+  motifPos(rows).forEach((y, k) => {
+    const m = k % 2 === 0 ? CROSS : PLUS;
+    stamp(m, 2, y);
+    stamp(m, cols - 5, y);
+  });
   return g.map((r) => r.join(''));
 }
 
@@ -55,8 +58,10 @@ export default function FestiveFrame({
   className?: string;
 }) {
   const [ref, size] = useSize<HTMLDivElement>();
-  const n = frameSide(Math.min(Math.floor(size.w / p), Math.floor(size.h / p)));
-  const ok = n > 2 * FRAME_INSET;
+  // Tota l'amplada de la retícula; quadrat (1:1) si l'alçada ho permet.
+  const cols = Math.floor(size.w / p);
+  const rows = Math.min(cols, Math.floor(size.h / p));
+  const ok = cols > 2 * FRAME_INSET + 4 && rows > 2 * FRAME_INSET + 4;
   // El text de sobre pot deixar el marc a mig píxel: el desplacem fins al píxel sencer perquè la retícula quedi neta.
   const box = useRef<HTMLDivElement>(null);
   const [nudge, setNudge] = useState({ x: 0, y: 0 });
@@ -68,16 +73,15 @@ export default function FestiveFrame({
     const d = { x: Math.round(fx) - fx, y: Math.round(fy) - fy };
     if (Math.abs(d.x - nudge.x) > 0.01 || Math.abs(d.y - nudge.y) > 0.01) setNudge(d);
   });
-  const inner = (n - 2 * FRAME_INSET) * p;
   return (
     <div ref={ref} className={`flex items-start justify-center ${className}`}>
       {ok && (
-        <div ref={box} className="relative" style={{ width: n * p, height: n * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}>
-          <svg viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-            <path d={runsPath(frameRows(n))} fill={BLUE} />
+        <div ref={box} className="relative" style={{ width: cols * p, height: rows * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}>
+          <svg viewBox={`0 0 ${cols} ${rows}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+            <path d={runsPath(frameRows(cols, rows))} fill={BLUE} />
           </svg>
           <div className="absolute" style={{ inset: FRAME_INSET * p }}>
-            {children({ w: inner, h: inner })}
+            {children({ w: (cols - 2 * FRAME_INSET) * p, h: (rows - 2 * FRAME_INSET) * p })}
           </div>
         </div>
       )}
