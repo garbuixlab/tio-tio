@@ -154,7 +154,18 @@ export default function TioStage({
         const tioC = Math.floor((grid.cols - 55) / 2);
         const giftC = Math.floor((grid.cols - GIFT[0].length) / 2);
         const giftR = grid.rows - 1 - GIFT.length;
-        return { ...grid, tioC, tioR: 1, giftC, giftR };
+        // Llocs a terra per al que caga: a la dreta i a l'esquerra del regal, cap enfora.
+        const slots: number[] = [];
+        for (let i = 0; ; i++) {
+          const r = giftC + GIFT[0].length + 1 + i * (DROP_N + 1);
+          const l = giftC - 1 - DROP_N - i * (DROP_N + 1);
+          const okR = r + DROP_N <= grid.cols - 1;
+          const okL = l >= 1;
+          if (!okR && !okL) break;
+          if (okR) slots.push(r);
+          if (okL) slots.push(l);
+        }
+        return { ...grid, tioC, tioR: 1, giftC, giftR, slots };
       })()
     : null;
   const gRef = useRef(g);
@@ -225,25 +236,15 @@ export default function TioStage({
       const G = gRef.current;
       const d: Drop = G
         ? (() => {
-            // En cel·les: llocs fixos a banda i banda del regal (dreta, esquerra, i cap enfora), sense trepitjar-se.
-            // Quan s'omplen, el següent torn s'apila 3 files més amunt.
-            const slots: number[] = [];
-            for (let i = 0; ; i++) {
-              const r = G.giftC + GIFT[0].length + 1 + i * (DROP_N + 1);
-              const l = G.giftC - 1 - DROP_N - i * (DROP_N + 1);
-              const okR = r + DROP_N <= G.cols - 1;
-              const okL = l >= 1;
-              if (!okR && !okL) break;
-              if (okR) slots.push(r);
-              if (okL) slots.push(l);
-            }
+            // En cel·les: llocs fixos a banda i banda del regal, sense trepitjar-se.
+            // Quan s'omplen, la nova ocupa el lloc de la més antiga (es retira de l'escena).
             const n = dropN.current++;
-            const total = Math.max(1, slots.length);
+            const total = Math.max(1, G.slots.length);
             return {
               id: Date.now() + Math.random(),
               idx: Math.floor(Math.random() * DROPS.length),
-              landX: slots[n % total] ?? 1,
-              landY: G.rows - 1 - DROP_N - Math.floor(n / total) * 3,
+              landX: G.slots[n % total] ?? 1,
+              landY: G.rows - 1 - DROP_N,
               rot: 0,
             };
           })()
@@ -254,7 +255,8 @@ export default function TioStage({
             landY: Math.random() * 9,
             rot: (Math.random() - 0.5) * 40,
           };
-      setDrops((ds) => [...ds.slice(-11), d]);
+      const keep = G ? Math.max(1, G.slots.length) - 1 : 11;
+      setDrops((ds) => [...ds.slice(ds.length - keep), d]);
     } else if (res === 'gift') {
       window.setTimeout(sfxTada, 120);
       navigator.vibrate?.([30, 40, 30, 40, 120]);

@@ -1,35 +1,48 @@
 /*
- * Marc nadalenc, només blau i sobre la retícula (cel·les de `p` px):
- * una franja de punt de creu (escacat de 2 files), una fila buida i una línia sòlida.
- * El marc ocupa l'espai que li donen i s'ajusta a un nombre sencer de cel·les.
+ * Marc nadalenc, només blau i sobre la retícula (cel·les de `p` px), quadrat (1:1).
+ * Vora de jersei de Nadal: línia · buit · sanefa de creus («+» i «×» alternades, «×» als cantons) · buit · línia.
+ * La mida es tria perquè la sanefa quedi simètrica i tanqui justa a cada cantó.
  * `children` rep la mida interior (px) perquè el contingut s'hi pugui encaixar.
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useSize } from './PixelArt';
+import { runsPath, useSize } from './PixelArt';
 
 const BLUE = '#A9D6EF';
-/** Cel·les de vora: escacat (2) + buit (1) + línia (1); després, `PAD` de marge interior. */
-const BAND = 2;
-const LINE_AT = 3;
-const BORDER = 4;
-const PAD = 2;
+const BORDER = 7; // gruix de la vora, en cel·les
+const PAD = 1; // marge interior
 export const FRAME_INSET = BORDER + PAD;
 
-/** Camí de la vora en cel·les, per a un marc de cols×rows. */
-function framePath(cols: number, rows: number) {
-  let d = '';
-  const cell = (x: number, y: number) => (d += `M${x} ${y}h1v1h-1z`);
-  for (let y = 0; y < rows; y++)
-    for (let x = 0; x < cols; x++) {
-      const inBand = x < BAND || y < BAND || x >= cols - BAND || y >= rows - BAND;
-      if (inBand && (x + y) % 2 === 0) cell(x, y);
+const PLUS = ['.#.', '###', '.#.'];
+const CROSS = ['#.#', '.#.', '#.#'];
+
+/** Costat (en cel·les) més gran que hi cap i que fa la sanefa simètrica: 15 + 8·m. */
+export function frameSide(maxCells: number) {
+  return maxCells < 15 ? 0 : 15 + 8 * Math.floor((maxCells - 15) / 8);
+}
+
+/** Les files del marc (n×n) com a sprite. */
+function frameRows(n: number) {
+  const g = Array.from({ length: n }, () => Array<string>(n).fill('.'));
+  const set = (x: number, y: number) => (g[y][x] = '#');
+  // Línies exterior (0) i interior (6)
+  for (const o of [0, BORDER - 1])
+    for (let i = o; i < n - o; i++) {
+      set(i, o);
+      set(i, n - 1 - o);
+      set(o, i);
+      set(n - 1 - o, i);
     }
-  // Línia sòlida (un rectangle d'1 cel·la de gruix)
-  const a = LINE_AT;
-  const w = cols - 2 * a;
-  const h = rows - 2 * a;
-  d += `M${a} ${a}h${w}v${h}h${-w}z M${a + 1} ${a + 1}v${h - 2}h${w - 2}v${2 - h}z`;
-  return d;
+  // Sanefa: motius de 3×3 cada 4 cel·les al llarg de l'anell (de 2 a n-3), alternant × i +; els cantons són ×.
+  const stamp = (m: string[], x: number, y: number) => m.forEach((r, j) => [...r].forEach((c, i) => c === '#' && set(x + i, y + j)));
+  const last = n - 5;
+  for (let k = 0, x = 2; x <= last; k++, x += 4) {
+    const m = k % 2 === 0 ? CROSS : PLUS;
+    stamp(m, x, 2);
+    stamp(m, x, last);
+    stamp(m, 2, x);
+    stamp(m, last, x);
+  }
+  return g.map((r) => r.join(''));
 }
 
 export default function FestiveFrame({
@@ -42,9 +55,8 @@ export default function FestiveFrame({
   className?: string;
 }) {
   const [ref, size] = useSize<HTMLDivElement>();
-  const cols = Math.floor(size.w / p);
-  const rows = Math.floor(size.h / p);
-  const ok = cols > 2 * FRAME_INSET && rows > 2 * FRAME_INSET;
+  const n = frameSide(Math.min(Math.floor(size.w / p), Math.floor(size.h / p)));
+  const ok = n > 2 * FRAME_INSET;
   // El text de sobre pot deixar el marc a mig píxel: el desplacem fins al píxel sencer perquè la retícula quedi neta.
   const box = useRef<HTMLDivElement>(null);
   const [nudge, setNudge] = useState({ x: 0, y: 0 });
@@ -53,18 +65,19 @@ export default function FestiveFrame({
     if (!r) return;
     const fx = r.left - nudge.x;
     const fy = r.top - nudge.y;
-    const n = { x: Math.round(fx) - fx, y: Math.round(fy) - fy };
-    if (Math.abs(n.x - nudge.x) > 0.01 || Math.abs(n.y - nudge.y) > 0.01) setNudge(n);
+    const d = { x: Math.round(fx) - fx, y: Math.round(fy) - fy };
+    if (Math.abs(d.x - nudge.x) > 0.01 || Math.abs(d.y - nudge.y) > 0.01) setNudge(d);
   });
+  const inner = (n - 2 * FRAME_INSET) * p;
   return (
     <div ref={ref} className={`flex items-start justify-center ${className}`}>
       {ok && (
-        <div ref={box} className="relative" style={{ width: cols * p, height: rows * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}>
-          <svg viewBox={`0 0 ${cols} ${rows}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-            <path d={framePath(cols, rows)} fill={BLUE} fillRule="evenodd" />
+        <div ref={box} className="relative" style={{ width: n * p, height: n * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}>
+          <svg viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+            <path d={runsPath(frameRows(n))} fill={BLUE} />
           </svg>
           <div className="absolute" style={{ inset: FRAME_INSET * p }}>
-            {children({ w: (cols - 2 * FRAME_INSET) * p, h: (rows - 2 * FRAME_INSET) * p })}
+            {children({ w: inner, h: inner })}
           </div>
         </div>
       )}
