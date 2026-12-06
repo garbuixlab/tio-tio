@@ -3,7 +3,7 @@
  * Tot el pixel art va a la retícula de la pàgina (píxels de `p` px).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import TioStage, { type HitResult } from '../components/TioStage';
+import TioStage, { STAGE_MIN_COLS, STAGE_ROWS, type HitResult } from '../components/TioStage';
 import FestiveFrame from '../components/FestiveFrame';
 import Footer from '../components/Footer';
 import { BackButton, PixelButton, StepLabel } from '../components/ui';
@@ -36,18 +36,18 @@ function StepButton({ onStep, label, children, disabled }: { onStep: () => void;
       onPointerCancel={stop}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onStep())}
       style={{ clipPath: CLIP }}
-      className="grid h-12 w-12 shrink-0 touch-none place-items-center bg-coral font-pixel text-[26px] font-semibold leading-none text-white transition-transform active:scale-95 disabled:opacity-30"
+      className="grid h-11 w-11 shrink-0 touch-none place-items-center bg-coral font-pixel text-[26px] font-semibold leading-none text-white transition-transform active:scale-95 disabled:opacity-30"
     >
       {children}
     </button>
   );
 }
 
-/** Tions en fila (scroll horitzontal): cada miniatura a escala entera, el triat amb vora coral gruixuda. */
+/** Tions en fila (scroll horitzontal): comença alineada amb el número del pas i surt per la dreta. Miniatures a escala entera, sense fons. */
 function TioRow({ value, onChange, p }: { value: number; onChange: (i: number) => void; p: number }) {
   const s = Math.max(2, Math.round(p / 2)); // 1 píxel del tió = s px
   return (
-    <div role="radiogroup" aria-label="Tria el teu tió" className="no-scrollbar -mx-6 flex snap-x gap-3 overflow-x-auto px-6 py-1">
+    <div role="radiogroup" aria-label="Tria el teu tió" className="no-scrollbar -mr-6 flex snap-x scroll-pl-0 gap-3 overflow-x-auto py-1 pr-6">
       {TIOS.map((t, i) => (
         <button
           key={t.id}
@@ -56,8 +56,8 @@ function TioRow({ value, onChange, p }: { value: number; onChange: (i: number) =
           aria-checked={i === value}
           aria-label={t.label}
           onClick={() => onChange(i)}
-          className={`shrink-0 snap-start bg-paper transition-transform duration-100 active:scale-[0.97] ${i === value ? 'outline outline-[3px] -outline-offset-[3px] outline-coral' : 'outline outline-1 -outline-offset-1 outline-coral/50'}`}
-          style={{ padding: s * 4 }}
+          className={`shrink-0 snap-start bg-transparent transition-transform duration-100 active:scale-[0.97] ${i === value ? 'outline outline-[3px] -outline-offset-[3px] outline-coral' : 'outline outline-1 -outline-offset-1 outline-coral/50'}`}
+          style={{ padding: s * 3 }}
         >
           <img src={t.src} alt="" draggable={false} className="pixelated block" style={{ width: 55 * s, height: 37 * s }} />
         </button>
@@ -98,31 +98,32 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
   };
 
   const t = TIOS[gift.tio] ?? TIOS[0];
-  const stageW = Math.min(55 * p * 1.25, 400);
+  // Línia de progrés + frase d'ajuda, a sota de l'escena.
+  const EXTRA = 40;
   return (
-    <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto w-full max-w-[480px] flex-1 px-6 pb-6 pt-[max(8px,env(safe-area-inset-top))]">
-        <div className="-ml-3 h-11">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))]">
+        <div className="-ml-3 h-11 shrink-0">
           <BackButton label="Torna a la portada" onClick={() => backTo('/')} />
         </div>
 
-        <section>
-          <StepLabel n={1}>Tria el tió</StepLabel>
-          <div className="mt-3">
+        <section className="shrink-0">
+          <div className="flex items-baseline justify-between gap-3">
+            <StepLabel n={1}>Tria el tió</StepLabel>
+            <p className="truncate text-[14px] italic text-coral">{t.label}</p>
+          </div>
+          <div className="mt-2">
             <TioRow value={gift.tio} onChange={(i) => update({ tio: i })} p={p} />
           </div>
-          <p className="mt-2 text-[14px] italic text-coral">{t.label}</p>
         </section>
 
-        <hr className="my-5 border-coral/20" />
-
-        <section>
+        <section className="mt-4 shrink-0">
           <StepLabel n={2}>Quants cops ha de picar el tió?</StepLabel>
-          <div className="mt-3 flex items-center justify-between">
+          <div className="mt-2 flex items-center justify-between">
             <StepButton label="Un cop menys" onStep={stepLive(-1)} disabled={gift.hits <= HITS_MIN}>
               −
             </StepButton>
-            <output aria-live="polite" aria-label={`${gift.hits} cops`} className="font-pixel text-[64px] font-semibold tabular-nums leading-none text-coral">
+            <output aria-live="polite" aria-label={`${gift.hits} cops`} className="font-pixel text-[48px] font-semibold tabular-nums leading-none text-coral">
               {gift.hits}
             </output>
             <StepButton label="Un cop més" onStep={stepLive(1)} disabled={gift.hits >= HITS_MAX}>
@@ -131,27 +132,40 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
           </div>
         </section>
 
-        <hr className="my-5 border-coral/20" />
-
-        <section>
+        <section className="mt-4 flex min-h-0 flex-1 flex-col">
           <StepLabel n={3}>Prova’l</StepLabel>
-          <FestiveFrame p={p} className="mt-6">
-            <div className="flex flex-col items-center">
-              <TioStage key={round} tio={gift.tio} onHit={onHit} onGift={reset} className="mx-auto" style={{ width: stageW, height: stageW * 0.8 }} />
-              {/* Progrés dels cops, en píxels */}
-              <div className="mt-1 flex flex-wrap justify-center gap-1" aria-label={`${tries} de ${gift.hits} cops`}>
-                {Array.from({ length: gift.hits }, (_, i) => (
-                  <span key={i} className={i < tries ? 'bg-coral' : 'bg-coral/20'} style={{ width: p, height: p }} />
-                ))}
-              </div>
-              <p className="mt-2 text-center text-[13px] italic text-ink/70">
-                {tries >= gift.hits ? 'Ha cagat el regal! Toca’l per tornar a començar.' : 'Agafa el pal i pica’l!'}
-              </p>
-            </div>
+          <FestiveFrame p={p} className="mt-2 min-h-0 flex-1">
+            {({ w, h }) => {
+              // Píxel del simulador: el més gran (fins al de la pàgina) amb què hi cap l'escena sencera.
+              const sp = Math.max(2, Math.min(p, Math.floor(w / STAGE_MIN_COLS), Math.floor((h - EXTRA) / STAGE_ROWS)));
+              const grid = { px: sp, cols: Math.floor(w / sp), rows: STAGE_ROWS };
+              return (
+                <div className="flex h-full flex-col">
+                  {/* Centrat a píxels sencers */}
+                  <TioStage
+                    key={round}
+                    tio={gift.tio}
+                    onHit={onHit}
+                    onGift={reset}
+                    grid={grid}
+                    style={{ marginLeft: Math.floor((w - grid.cols * sp) / 2), marginTop: Math.max(0, Math.floor((h - STAGE_ROWS * sp - EXTRA) / 2 / sp) * sp) }}
+                  />
+                  {/* Progrés dels cops, en píxels */}
+                  <div className="mt-2 flex flex-wrap justify-center" style={{ gap: sp }} aria-label={`${tries} de ${gift.hits} cops`}>
+                    {Array.from({ length: gift.hits }, (_, i) => (
+                      <span key={i} className={i < tries ? 'bg-coral' : 'bg-coral/20'} style={{ width: sp * 2, height: sp * 2 }} />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-center text-[13px] italic leading-tight text-ink/70">
+                    {tries >= gift.hits ? 'Ha cagat el regal! Toca’l per tornar a començar.' : 'Agafa el pal i pica’l!'}
+                  </p>
+                </div>
+              );
+            }}
           </FestiveFrame>
         </section>
 
-        <div className="mt-6">
+        <div className="mt-4 shrink-0">
           <PixelButton onClick={() => navigate('/postal')}>Següent</PixelButton>
         </div>
       </main>

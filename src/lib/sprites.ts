@@ -134,3 +134,26 @@ export const DROPS = [
   { id: 'estrella', sprite: ESTRELLA, says: 'Una estrella!' },
   { id: 'carbo', sprite: CARBO, says: 'Carbó!? Ups…' },
 ] as const;
+
+/** El regal del disseny, redibuixat sobre la quadrícula (17×19): llaç, tapa i capsa amb la cinta al mig. «o» = farcit. */
+export const GIFT: Sprite = [
+  '...###.....###...',
+  '..#...#...#...#..',
+  '..#....#.#....#..',
+  '...#...#.#...#...',
+  '....###.#.###....',
+  '#################',
+  '#ooooooo#ooooooo#',
+  '#ooooooo#ooooooo#',
+  '#ooooooo#ooooooo#',
+  '#################',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.#oooooo#oooooo#.',
+  '.###############.',
+];

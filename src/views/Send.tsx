@@ -58,8 +58,8 @@ export default function Send({ gift }: { gift: Gift }) {
         <StepLabel n={5}>Envia l’enllaç</StepLabel>
         <p className="mt-1 text-[13px] italic text-ink/70">Així ho veurà qui el rebi. Prova-ho fins al final.</p>
 
-        <FestiveFrame p={p} className="mt-6">
-          <iframe key={run} title="Simulador de qui rep el regal" src={src} className="block aspect-[9/16] w-full border-0 bg-cream" />
+        <FestiveFrame p={p} className="mt-6 aspect-[9/16] w-full">
+          {() => <iframe key={run} title="Simulador de qui rep el regal" src={src} className="block h-full w-full border-0 bg-cream" />}
         </FestiveFrame>
         <div className="mt-2 text-center">
           <GothLink onClick={() => setRun((r) => r + 1)} className="text-[20px]">

@@ -18,6 +18,7 @@ export const TIOS = [
     w: 330,
     h: 222,
     eyes: [],
+    zzz: [132, 0, 78, 42], // caixa de les ZZZ (unitats del SVG)
     wake: {
       hide: [[132, 0, 78, 42], [42, 102, 18, 6], [78, 108, 18, 6]], // ZZZ i els ulls tancats
       draw: [[48, 96, 6, 12], [84, 102, 6, 12]], // ulls oberts

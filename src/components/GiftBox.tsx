@@ -45,7 +45,7 @@ export default function GiftBox({ open, className = '', tight = false }: { open:
   const reduce = useReducedMotion();
   return (
     <svg viewBox={tight ? '0 0 51 56' : '-10 -40 71 96'} className={`pixelated overflow-visible ${className}`} aria-hidden>
-      <rect x="2.8" y="28" width="45.27" height="25.2" fill="#FFFFFF" />
+      <rect x="2.8" y="28" width="45.27" height="25.2" fill="#FFF8EB" />
       <g>{rects(BODY)}</g>
       <motion.g
         style={{ originX: '50%', originY: '100%' }}
@@ -53,7 +53,7 @@ export default function GiftBox({ open, className = '', tight = false }: { open:
         animate={open ? (reduce ? { opacity: 0 } : { y: -34, x: 14, rotate: 24, opacity: [1, 1, 0] }) : { y: 0, x: 0, rotate: 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.2, 0.9, 0.3, 1] }}
       >
-        <rect x="0" y="16.8" width="50.87" height="8.4" fill="#FFFFFF" />
+        <rect x="0" y="16.8" width="50.87" height="8.4" fill="#FFF8EB" />
         {rects(LID)}
       </motion.g>
     </svg>

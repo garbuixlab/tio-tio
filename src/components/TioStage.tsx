@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { TIOS } from '../lib/model';
-import { DROPS } from '../lib/sprites';
+import { DROPS, GIFT } from '../lib/sprites';
 import { sfxHit, sfxPlop, sfxTada, unlockAudio } from '../lib/sound';
 import { Pix } from './Pix';
 import { runsPath } from './PixelArt';
@@ -27,6 +27,19 @@ interface Drop {
   landY: number;
   rot: number;
 }
+
+/** Mode retícula: tot (tió, el que caga, regal i pal) a píxels enters de `px`, en una escena de `cols`×`rows` cel·les. */
+export interface StageGrid {
+  px: number;
+  cols: number;
+  rows: number;
+}
+/** Files que necessita l'escena en mode retícula: marge, tió (37), terra amb el regal (19) i marge. */
+export const STAGE_ROWS = 1 + 37 + 1 + 19 + 1;
+export const STAGE_MIN_COLS = 57;
+const DROP_N = 12; // els sprites del que caga fan 12×12
+/** Cel·la (dins del tió de 55×37) d'on surt el que caga: la cua. */
+const TAIL = { c: 44, r: 24 };
 
 /** Al SVG del pal, cada píxel fa 6,52 unitats sobre 124 d'amplada. */
 const STICK_PX = 6.52;
@@ -68,11 +81,23 @@ function ClosedEyes({ tio }: { tio: (typeof TIOS)[number] }) {
   );
 }
 
+/** Esborra de la silueta (55×37) la caixa [x, y, w, h] en unitats del SVG (6 per píxel). */
+function clearBox(rows: readonly string[], [x, y, w, h]: readonly number[]) {
+  const [c0, r0, c1, r1] = [x / 6, y / 6, (x + w) / 6, (y + h) / 6];
+  return rows.map((r, i) => (i < r0 || i >= r1 ? r : r.slice(0, c0) + '.'.repeat(c1 - c0) + r.slice(c1)));
+}
+
+/** clip-path que treu la caixa [x, y, w, h] d'una imatge de w×h unitats. */
+function clipOut([x, y, w, h]: readonly number[], W: number, H: number) {
+  const [a, b, c, d] = [(x / W) * 100, (y / H) * 100, ((x + w) / W) * 100, ((y + h) / H) * 100].map((v) => `${v}%`);
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a} ${b}, ${c} ${b}, ${c} ${d}, ${a} ${d}, ${a} ${b})`;
+}
+
 /** El dormilega es desperta: tapa les ZZZ i els ulls tancats i hi pinta els ulls oberts. */
-function WakeUp({ tio }: { tio: Extract<(typeof TIOS)[number], { wake: unknown }> }) {
+function WakeUp({ tio, zzz = true }: { tio: Extract<(typeof TIOS)[number], { wake: unknown }>; zzz?: boolean }) {
   return (
     <svg viewBox={`0 0 ${tio.w} ${tio.h}`} className="pixelated pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-      {tio.wake.hide.map(([x, y, w, h], i) => (
+      {tio.wake.hide.slice(zzz ? 0 : 1).map(([x, y, w, h], i) => (
         <rect key={`h${i}`} x={x - 0.5} y={y - 0.5} width={w + 1} height={h + 1} fill={CREAM} />
       ))}
       {tio.wake.draw.map(([x, y, w, h], i) => (
@@ -89,8 +114,14 @@ export default function TioStage({
   className = '',
   style,
   children,
+  zzz = true,
+  grid,
 }: {
   tio: number;
+  /** false: amaga les ZZZ del dormilega (retallades, sense taca de fons). */
+  zzz?: boolean;
+  /** Mode retícula (pixel-perfect): l'escena fa cols×rows cel·les de px. */
+  grid?: StageGrid;
   /** Cada cop encertat: retorna què caga el tió (null = només es mou). */
   onHit?: () => HitResult;
   /** Toc al regal un cop ha sortit. */
@@ -105,6 +136,7 @@ export default function TioStage({
   const stick = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const eyesT = useRef<number>(0);
+  const dropN = useRef(0);
   const [stickOn, setStickOn] = useState(false);
   const [swing, setSwing] = useState(false);
   const [ouch, setOuch] = useState(false);
@@ -115,6 +147,18 @@ export default function TioStage({
   const t = TIOS[tio] ?? TIOS[0];
   // Si el tió caga, es deixa espai a sota perquè hi caiguin les coses.
   const withGround = !!onGift;
+  const sil = TIO_SILHOUETTES[tio] ?? TIO_SILHOUETTES[0];
+  const zzzBox = !zzz && 'zzz' in t ? t.zzz : null;
+  const g = grid
+    ? (() => {
+        const tioC = Math.floor((grid.cols - 55) / 2);
+        const giftC = Math.floor((grid.cols - GIFT[0].length) / 2);
+        const giftR = grid.rows - 1 - GIFT.length;
+        return { ...grid, tioC, tioR: 1, giftC, giftR };
+      })()
+    : null;
+  const gRef = useRef(g);
+  gRef.current = g;
 
   useEffect(
     () => () => {
@@ -129,7 +173,7 @@ export default function TioStage({
     const el = tioRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      const tioPx = (el.clientWidth / t.w) * t.px;
+      const tioPx = gRef.current ? gRef.current.px : (el.clientWidth / t.w) * t.px;
       if (tioPx > 0) setStickW((tioPx * STICK_VW) / STICK_PX);
     });
     ro.observe(el);
@@ -138,11 +182,21 @@ export default function TioStage({
 
   const stickWRef = useRef(stickW);
   stickWRef.current = stickW;
-  /** Posa la punta del pal (cantonada superior esquerra) just on és el punter. Coordenades de pantalla. */
+  /*
+   * Posa la punta del pal just on és el punter (coordenades de pantalla), ajustada a la retícula del pal.
+   * Si piques des de l'esquerra del tió, el pal apunta cap a la dreta (mirall); des de la dreta, cap a l'esquerra.
+   */
+  const [flip, setFlip] = useState(false);
   const place = (x: number, y: number) => {
     if (!stick.current) return;
     const k = stickWRef.current / STICK_VW;
-    stick.current.style.transform = `translate3d(${x - 13 * k}px, ${y - 16 * k}px, 0)`;
+    const cell = STICK_PX * k;
+    const r = tioRef.current?.getBoundingClientRect();
+    const f = !!r && x < r.left + r.width / 2;
+    setFlip(f);
+    const tipX = f ? STICK_VW - 13 : 13;
+    const snap = (v: number) => Math.round(v / cell) * cell;
+    stick.current.style.transform = `translate3d(${snap(x - tipX * k)}px, ${snap(y - 16 * k)}px, 0)`;
   };
 
   const doSwing = () => {
@@ -157,7 +211,9 @@ export default function TioStage({
     setOuch(true);
     clearTimeout(eyesT.current);
     eyesT.current = window.setTimeout(() => setOuch(false), 380);
-    void tioAnim.start({
+    if (g) {
+      void tioAnim.start({ y: [0, g.px * 2, -g.px, 0], transition: { duration: 0.32, times: [0, 0.3, 0.65, 1], ease: (v: number) => Math.round(v * 3) / 3 } });
+    } else void tioAnim.start({
       scaleY: [1, 0.86, 1.05, 1],
       scaleX: [1, 1.08, 0.97, 1],
       rotate: reduce ? 0 : [0, -2, 1.5, 0],
@@ -166,13 +222,38 @@ export default function TioStage({
     const res = onHit?.() ?? null;
     if (res === 'item') {
       sfxPlop();
-      const d: Drop = {
-        id: Date.now() + Math.random(),
-        idx: Math.floor(Math.random() * DROPS.length),
-        landX: dropX(),
-        landY: Math.random() * 9,
-        rot: (Math.random() - 0.5) * 40,
-      };
+      const G = gRef.current;
+      const d: Drop = G
+        ? (() => {
+            // En cel·les: llocs fixos a banda i banda del regal (dreta, esquerra, i cap enfora), sense trepitjar-se.
+            // Quan s'omplen, el següent torn s'apila 3 files més amunt.
+            const slots: number[] = [];
+            for (let i = 0; ; i++) {
+              const r = G.giftC + GIFT[0].length + 1 + i * (DROP_N + 1);
+              const l = G.giftC - 1 - DROP_N - i * (DROP_N + 1);
+              const okR = r + DROP_N <= G.cols - 1;
+              const okL = l >= 1;
+              if (!okR && !okL) break;
+              if (okR) slots.push(r);
+              if (okL) slots.push(l);
+            }
+            const n = dropN.current++;
+            const total = Math.max(1, slots.length);
+            return {
+              id: Date.now() + Math.random(),
+              idx: Math.floor(Math.random() * DROPS.length),
+              landX: slots[n % total] ?? 1,
+              landY: G.rows - 1 - DROP_N - Math.floor(n / total) * 3,
+              rot: 0,
+            };
+          })()
+        : {
+            id: Date.now() + Math.random(),
+            idx: Math.floor(Math.random() * DROPS.length),
+            landX: dropX(),
+            landY: Math.random() * 9,
+            rot: (Math.random() - 0.5) * 40,
+          };
       setDrops((ds) => [...ds.slice(-11), d]);
     } else if (res === 'gift') {
       window.setTimeout(sfxTada, 120);
@@ -230,7 +311,7 @@ export default function TioStage({
   return (
     <div
       ref={zone}
-      style={style}
+      style={g ? { ...style, width: g.cols * g.px, height: g.rows * g.px } : style}
       className={`relative select-none touch-manipulation ${className}`}
       onPointerDown={onPointerDown}
     >
@@ -246,20 +327,42 @@ export default function TioStage({
             strike();
           }
         }}
-        className={`absolute left-[8%] w-[84%] focus-visible:outline-offset-8 ${withGround ? 'top-[2%]' : 'bottom-[4%]'}`}
+        className={`absolute focus-visible:outline-offset-8 ${g ? '' : `left-[8%] w-[84%] ${withGround ? 'top-[2%]' : 'bottom-[4%]'}`}`}
+        style={g ? { left: g.tioC * g.px, top: g.tioR * g.px, width: 55 * g.px } : undefined}
       >
         <motion.div animate={tioAnim} style={{ originY: 1 }} className="relative">
           {/* Silueta plena del color del fons: el tió és opac (no s'hi veu el bosc a través) */}
           <svg viewBox="0 0 55 37" shapeRendering="crispEdges" className="absolute inset-0 h-full w-full" aria-hidden>
-            <path d={runsPath(rowFill(TIO_SILHOUETTES[tio] ?? TIO_SILHOUETTES[0]))} fill="#FFF8EB" />
+            <path d={runsPath(rowFill(zzzBox ? clearBox(sil, zzzBox) : sil))} fill="#FFF8EB" />
           </svg>
-          <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated relative block h-auto w-full" />
-          {ouch && ('wake' in t ? <WakeUp tio={t} /> : <ClosedEyes tio={t} />)}
+          <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated relative block h-auto w-full" style={zzzBox ? { clipPath: clipOut(zzzBox, t.w, t.h) } : undefined} />
+          {ouch && ('wake' in t ? <WakeUp tio={t} zzz={!zzzBox} /> : <ClosedEyes tio={t} />)}
         </motion.div>
       </button>
 
       {/* El que caga: surt pel darrere i cau a terra, a sota del tió */}
-      {drops.map((d) => {
+      {g &&
+        drops.map((d) => {
+          const D = DROPS[d.idx];
+          // Surt de la cua del tió i cau fins a la seva cel·la, sempre en píxels sencers.
+          const dx = (g.tioC + TAIL.c - DROP_N / 2 - d.landX) * g.px;
+          const dy = (g.tioR + TAIL.r - d.landY) * g.px;
+          const steps = (v: number) => Math.round(v * 8) / 8;
+          return (
+            <motion.div
+              key={d.id}
+              aria-hidden
+              className="pointer-events-none absolute"
+              style={{ left: d.landX * g.px, top: d.landY * g.px, width: DROP_N * g.px }}
+              initial={reduce ? { opacity: 0 } : { x: dx, y: dy }}
+              animate={reduce ? { opacity: 1 } : { x: [dx, dx / 2, 0, 0, 0], y: [dy, dy - 8 * g.px, 0, -2 * g.px, 0] }}
+              transition={{ duration: 0.8, times: [0, 0.3, 0.7, 0.85, 1], ease: steps }}
+            >
+              <Pix sprite={D.sprite} className="block h-auto w-full" />
+            </motion.div>
+          );
+        })}
+      {!g && drops.map((d) => {
         const D = DROPS[d.idx];
         // Sortida: la cua del tió (≈ 82 % d'amplada, a l'alçada de les potes).
         const fromX = ((82 - d.landX - DROP_W / 2) / DROP_W) * 100;
@@ -280,7 +383,27 @@ export default function TioStage({
 
       {/* El regal: cau al mig, a sota del tió, i batega */}
       <AnimatePresence>
-        {gift && (
+        {gift && g && (
+          <motion.button
+            data-gift
+            type="button"
+            onClick={onGift}
+            aria-label="Obre el regal"
+            className="absolute z-10"
+            style={{ left: g.giftC * g.px, top: g.giftR * g.px, width: GIFT[0].length * g.px }}
+            initial={reduce ? { opacity: 0 } : { y: -(g.giftR - g.tioR - 20) * g.px }}
+            animate={reduce ? { opacity: 1 } : { y: [-(g.giftR - g.tioR - 20) * g.px, -6 * g.px, 0, -2 * g.px, 0] }}
+            transition={{ duration: 0.9, times: [0, 0.3, 0.7, 0.85, 1], ease: (v: number) => Math.round(v * 8) / 8 }}
+          >
+            <motion.div
+              animate={reduce ? undefined : { y: [0, -g.px, 0] }}
+              transition={{ delay: 1, duration: 0.5, repeat: Infinity, repeatDelay: 0.5, ease: (v: number) => Math.round(v * 2) / 2 }}
+            >
+              <Pix sprite={GIFT} className="block h-auto w-full" />
+            </motion.div>
+          </motion.button>
+        )}
+        {gift && !g && (
           <motion.button
             data-gift
             type="button"
@@ -316,9 +439,8 @@ export default function TioStage({
         <Stick
           className="h-full w-full"
           style={{
-            transformOrigin: '100% 100%',
-            transform: `rotate(${swing ? -4 : 12}deg)`,
-            transition: swing ? 'transform 70ms ease-in' : 'transform 220ms cubic-bezier(.2,.8,.3,1.2)',
+            transform: `translateY(${swing ? Math.round((2 * stickW * STICK_PX) / STICK_VW) : 0}px) scaleX(${flip ? -1 : 1})`,
+            transition: swing ? 'transform 60ms steps(2)' : 'transform 160ms steps(2)',
           }}
         />
       </div>,

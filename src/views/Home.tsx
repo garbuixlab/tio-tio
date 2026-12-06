@@ -10,6 +10,7 @@ import { PixelForest, usePixel, useSize } from '../components/PixelArt';
 import Footer from '../components/Footer';
 import { navigate } from '../lib/router';
 import { TIOS } from '../lib/model';
+import { TIO_SILHOUETTES } from '../lib/pixelart';
 
 /** Cada cop que es carrega la pàgina surt un tió diferent (mai el mateix que la darrera vegada). */
 const HOME_TIO = (() => {
@@ -44,6 +45,9 @@ export default function Home() {
   const stageW = tioW * STAGE_W;
   const stageH = stageW * STAGE_ASPECT;
   const tioLeft = Math.round((size.w - tioW) / 2 / p) * p;
+  // Files buides a sota del dibuix (el dormilega és més baix): el baixem perquè toqui la base del bosc.
+  const sil = TIO_SILHOUETTES[HOME_TIO] ?? TIO_SILHOUETTES[0];
+  const emptyBottom = sil.length - 1 - sil.map((r) => r.includes('#')).lastIndexOf(true);
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <main className="flex min-h-0 flex-1 flex-col">
@@ -66,8 +70,8 @@ export default function Home() {
         <div ref={area} className="relative mt-2 min-h-0 flex-1">
           <PixelForest p={p} className="absolute inset-0" />
           {size.w > 0 && (
-            <div className="absolute" style={{ width: stageW, height: stageH, left: tioLeft - 0.08 * stageW, bottom: -0.04 * stageH }}>
-              <TioStage tio={HOME_TIO} onHit={() => null} className="h-full w-full" />
+            <div className="absolute" style={{ width: stageW, height: stageH, left: tioLeft - 0.08 * stageW, bottom: -0.04 * stageH - emptyBottom * p }}>
+              <TioStage tio={HOME_TIO} zzz={false} onHit={() => null} className="h-full w-full" />
             </div>
           )}
         </div>
