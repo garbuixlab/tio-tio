@@ -75,7 +75,7 @@ input[type='range'].pix-range {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
-  height: 32px;
+  height: 44px; /* àrea tàctil mínima */
 }
 input[type='range'].pix-range::-webkit-slider-runnable-track {
   height: 2px;

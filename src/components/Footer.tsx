@@ -1,19 +1,46 @@
-/* Peu de pàgina: logo de Garbuix, informació i enllaç a Rumia. */
+/* Peu de pàgina: logo de Garbuix, enllaç a Rumia i xarxes de Garbuix (icones en pixel art, àrea tàctil de 44 px). */
 import { GARBUIX_SRC } from '../lib/model';
+import { runsPath } from './PixelArt';
 
 export const RUMIA_URL = 'https://rumia.site';
+
+const SOCIAL = [
+  {
+    label: 'Garbuix a Instagram',
+    href: 'https://www.instagram.com/garbuix.lab/',
+    icon: ['.#######.', '#.......#', '#.....#.#', '#..###..#', '#..#.#..#', '#..###..#', '#.......#', '#.......#', '.#######.'],
+  },
+  {
+    label: 'Garbuix a X',
+    href: 'https://x.com/GarbuixLab',
+    icon: ['#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....', '...#.#...', '..#...#..', '.#.....#.', '#.......#'],
+  },
+  {
+    label: 'Garbuix a TikTok',
+    href: 'https://www.tiktok.com/@somgarbuix',
+    icon: ['....##...', '....#.#..', '....#..#.', '....#....', '....#....', '.####....', '#...#....', '#...#....', '.###.....'],
+  },
+];
+
+const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export default function Footer({ className = '' }: { className?: string }) {
   return (
     <footer className={`bg-[#7E1A36] text-white ${className}`}>
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-4 px-5 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-2 pl-5 pr-2 pb-[env(safe-area-inset-bottom)]">
         <img src={GARBUIX_SRC} alt="Garbuix" className="h-5 w-auto brightness-0 invert" draggable={false} />
-        <p className="text-[14px]">
-          Altres projectes:{' '}
-          <a href={RUMIA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-4 hover:underline">
+        <nav aria-label="Garbuix a la xarxa" className="flex items-center">
+          <a href={RUMIA_URL} {...ext} className="grid h-11 place-items-center px-3 text-[15px] font-semibold underline-offset-4 hover:underline">
             Rumia
           </a>
-        </p>
+          {SOCIAL.map((s) => (
+            <a key={s.href} href={s.href} {...ext} aria-label={s.label} title={s.label} className="grid h-11 w-11 place-items-center transition-opacity hover:opacity-80 active:scale-95">
+              <svg viewBox="0 0 9 9" width={18} height={18} shapeRendering="crispEdges" aria-hidden>
+                <path d={runsPath(s.icon)} fill="currentColor" />
+              </svg>
+            </a>
+          ))}
+        </nav>
       </div>
     </footer>
   );

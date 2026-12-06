@@ -17,9 +17,9 @@ export function PixelButton({ children, onClick, disabled, className = '', varia
       type={type}
       onClick={onClick}
       disabled={disabled}
-      style={{ clipPath: notch('8px') }}
-      className={`relative grid h-[60px] w-full place-items-center px-6 font-sans text-[22px] font-medium uppercase tracking-[0.02em] transition-[transform,background-color] duration-100 active:scale-[0.97] disabled:opacity-40 ${
-        solid ? 'bg-coral text-white hover:bg-coral-dark' : 'bg-coral-soft text-coral hover:bg-[#FFCBC7]'
+      style={{ clipPath: notch('4px') }}
+      className={`relative grid h-[44px] w-full place-items-center px-5 font-sans text-[17px] font-medium uppercase leading-none tracking-[0.06em] text-ink transition-[transform,background-color] duration-100 active:scale-[0.97] disabled:opacity-40 ${
+        solid ? 'bg-coral hover:bg-coral-dark' : 'bg-coral-soft hover:bg-[#FFCBC7]'
       } ${className}`}
     >
       {children}
