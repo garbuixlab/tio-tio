@@ -52,9 +52,9 @@ export default function Home() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
-            className="font-goth text-[clamp(64px,min(24vw,13vh),120px)] leading-[0.8] tracking-[-0.04em] text-coral"
+            className="font-goth text-[clamp(64px,min(24vw,13vh),120px)] leading-[0.8] tracking-[-0.04em] text-coral [word-spacing:-0.2em]"
           >
-            El tió
+            El Tió
           </motion.h1>
           <p className="mx-auto mt-3 max-w-[360px] text-balance text-[clamp(24px,min(7.4vw,3.8vh),34px)] italic leading-[1.1] text-ink">Envia el teu regal de Nadal fent cagar el tió</p>
           <button type="button" onClick={() => setHelp(true)} className="mt-3 min-h-[44px] text-[16px] text-ink underline underline-offset-4 hover:text-coral">
@@ -72,7 +72,7 @@ export default function Home() {
           )}
         </div>
 
-        <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-10">
+        <div className="mx-auto w-full max-w-[480px] px-6 pb-10 pt-10">
           <PixelButton onClick={() => navigate('/crea')}>Comença</PixelButton>
         </div>
       </main>

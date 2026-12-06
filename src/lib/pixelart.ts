@@ -6,7 +6,8 @@ export const TREE_MOTIF = ['#.#..#..#.#', '.#..#.#..#.', '#.#..#..#.#', '...#...
 export const TREE_TRUNK = 10;
 /** Arbre complet que cap en `rows` files: sempre amb la punta sencera i un nombre enter de motius. */
 export function treeFor(rows: number): string[] {
-  const n = Math.max(1, Math.floor((rows - TREE_TOP.length - TREE_TRUNK) / TREE_MOTIF.length));
+  // Un motiu menys del que hi cabria: la composició respira per dalt.
+  const n = Math.max(1, Math.floor((rows - TREE_TOP.length - TREE_TRUNK) / TREE_MOTIF.length) - 1);
   const out = [...TREE_TOP];
   for (let i = 0; i < n; i++) out.push(...TREE_MOTIF);
   for (let i = 0; i < TREE_TRUNK; i++) out.push('.....#.....');
@@ -173,6 +174,14 @@ export const SIL_DORMIT = [
   '.......................................................',
   '.......................................................',
 ];
+
+/** Omple cada fila de la silueta d'un extrem a l'altre (tapa també el que es veuria entre les potes). */
+export const rowFill = (rows: readonly string[]) =>
+  rows.map((r) => {
+    const a = r.indexOf('#');
+    const b = r.lastIndexOf('#');
+    return a < 0 ? r : r.slice(0, a) + '#'.repeat(b - a + 1) + r.slice(b + 1);
+  });
 
 /** Silueta plena de cada tió (mateix ordre que TIOS), 55×37 píxels. */
 export const TIO_SILHOUETTES = [SIL_CLASSIC, SIL_PARENOEL, SIL_ULLERES, SIL_DORMIT];

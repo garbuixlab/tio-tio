@@ -13,7 +13,7 @@ import { DROPS } from '../lib/sprites';
 import { sfxHit, sfxPlop, sfxTada, unlockAudio } from '../lib/sound';
 import { Pix } from './Pix';
 import { runsPath } from './PixelArt';
-import { TIO_SILHOUETTES } from '../lib/pixelart';
+import { rowFill, TIO_SILHOUETTES } from '../lib/pixelart';
 import Stick from './Stick';
 import GiftBox from './GiftBox';
 
@@ -251,7 +251,7 @@ export default function TioStage({
         <motion.div animate={tioAnim} style={{ originY: 1 }} className="relative">
           {/* Silueta plena del color del fons: el tió és opac (no s'hi veu el bosc a través) */}
           <svg viewBox="0 0 55 37" shapeRendering="crispEdges" className="absolute inset-0 h-full w-full" aria-hidden>
-            <path d={runsPath(TIO_SILHOUETTES[tio] ?? TIO_SILHOUETTES[0])} fill="#FFF8EB" />
+            <path d={runsPath(rowFill(TIO_SILHOUETTES[tio] ?? TIO_SILHOUETTES[0]))} fill="#FFF8EB" />
           </svg>
           <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated relative block h-auto w-full" />
           {ouch && ('wake' in t ? <WakeUp tio={t} /> : <ClosedEyes tio={t} />)}
