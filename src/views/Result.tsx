@@ -15,7 +15,8 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
   const confirm = () => {
     if (missing) {
       setTried(true);
-      (document.querySelector('[aria-label="Títol de la postal"]') as HTMLElement | null)?.focus();
+      // Sense obrir el teclat: només es mostra i es marca el títol; l'usuari el toca per escriure-hi.
+      document.querySelector('[aria-label="Títol de la postal"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
     navigate('/envia');
@@ -30,7 +31,7 @@ export default function Result({ gift, update }: { gift: Gift; update: (p: Parti
         <p className="mt-1 text-[13px] italic text-ink/70">Toca el títol, el nom o el text per escriure-hi.</p>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.4 }} className="mt-4">
-          <Postal gift={gift} onEdit={update} className="shadow-[0_18px_40px_-24px_rgb(43_32_30/0.4)]" />
+          <Postal gift={gift} onEdit={update} titleMissing={tried && missing} className="shadow-[0_18px_40px_-24px_rgb(43_32_30/0.4)]" />
         </motion.div>
         <p aria-live="polite" className="mt-2 min-h-[18px] text-[13px] italic text-coral">
           {tried && missing ? 'La postal necessita un títol: toca’l i escriu-lo.' : ''}

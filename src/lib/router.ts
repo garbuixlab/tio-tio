@@ -24,7 +24,15 @@ if (!state()) window.history.replaceState({ idx: 0, prev: null }, '');
  * Navega dins l'app. Si la destinació és just la pàgina anterior, fa «enrere» en lloc d'afegir una entrada:
  * així la fletxa enrere del navegador sempre desfà el camí (postal → editor → portada) i no fa bucles.
  */
+/** En canviar de pantalla no es deixa cap camp amb el focus (si no, el mòbil obriria el teclat sol). */
+function dropFocus() {
+  const a = document.activeElement as HTMLElement | null;
+  if (a && a !== document.body) a.blur();
+}
+if (typeof window !== 'undefined') window.addEventListener('popstate', dropFocus);
+
 export function navigate(to: string, replace = false) {
+  dropFocus();
   const st = state();
   if (!replace && st?.prev === to) {
     window.history.back();

@@ -62,6 +62,13 @@ function useFit(deps: unknown[]) {
   return { box, inner, k: fit[0], m: fit[1] };
 }
 
+/** S'hi ha arribat amb el tabulador (focus voluntari des del teclat). */
+let tabbing = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => e.key === 'Tab' && (tabbing = true), true);
+  window.addEventListener('pointerdown', () => (tabbing = false), true);
+}
+
 /**
  * Text editable directament dins la postal (sense camps a part): es toca i s'escriu.
  * No controlat mentre s'edita (el cursor no salta); només es reescriu si el valor canvia des de fora.
@@ -90,6 +97,8 @@ function Editable({
     const el = ref.current;
     if (el && el.textContent !== value) el.textContent = value;
   }, [value]);
+  // El teclat només s'obre si l'usuari toca el text (o hi arriba amb el tabulador): qualsevol altre focus es desfà.
+  const intent = useRef(false);
   return (
     <div
       ref={ref}
@@ -103,6 +112,11 @@ function Editable({
       data-placeholder={placeholder}
       className={`cursor-text whitespace-pre-wrap outline-none transition-[box-shadow] focus:shadow-[0_0_0_1.5px_#FF716C] empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] ${className}`}
       style={style}
+      onPointerDown={() => (intent.current = true)}
+      onFocus={(e) => {
+        if (!intent.current && !tabbing) e.currentTarget.blur();
+      }}
+      onBlur={() => (intent.current = false)}
       onKeyDown={(e) => {
         if (!multiline && e.key === 'Enter') {
           e.preventDefault();
@@ -131,7 +145,7 @@ function Editable({
   );
 }
 
-const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void }>(function Postal({ gift, className = '', placeholders = true, onEdit }, ref) {
+const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void; titleMissing?: boolean }>(function Postal({ gift, className = '', placeholders = true, onEdit, titleMissing }, ref) {
   const fit = useFit([gift.title, gift.message, gift.from, gift.scale, gift.tio]);
   const t = TIOS[gift.tio] ?? TIOS[0];
   const title = gift.title.trim();
@@ -159,7 +173,7 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
             placeholder={PLACEHOLDER_TITLE}
             label="Títol de la postal"
             max={TITLE_MAX}
-            className="shrink-0 font-goth leading-[0.8] tracking-[-0.04em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35"
+            className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35 ${titleMissing ? 'shadow-[0_0_0_1.5px_#FF716C]' : ''}`}
             style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
           />
         ) : (
