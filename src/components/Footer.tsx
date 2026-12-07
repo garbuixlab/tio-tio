@@ -27,7 +27,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 export default function Footer({ className = '' }: { className?: string }) {
   return (
     <footer className={`bg-[#7E1A36] text-white ${className}`}>
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-2 pl-5 pr-2 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-2 pb-[max(16px,calc(env(safe-area-inset-bottom)+8px))] pl-5 pr-2 pt-2">
         <img src={GARBUIX_SRC} alt="Garbuix" className="h-5 w-auto brightness-0 invert" draggable={false} />
         <nav aria-label="Garbuix a la xarxa" className="flex items-center">
           {SOCIAL.map((s) => (
