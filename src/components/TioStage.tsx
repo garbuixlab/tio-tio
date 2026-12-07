@@ -87,6 +87,40 @@ function clearBox(rows: readonly string[], [x, y, w, h]: readonly number[]) {
   return rows.map((r, i) => (i < r0 || i >= r1 ? r : r.slice(0, c0) + '.'.repeat(c1 - c0) + r.slice(c1)));
 }
 
+/**
+ * Tió en repòs: parpelleja de tant en tant (a vegades dues vegades) i respira, pujant i baixant un píxel del dibuix.
+ * El dormilega no obre els ulls: només respira.
+ */
+export function IdleTio({ tio, className = '' }: { tio: number; className?: string }) {
+  const t = TIOS[tio] ?? TIOS[0];
+  const reduce = useReducedMotion();
+  const [blink, setBlink] = useState(false);
+  useEffect(() => {
+    if (!(t.eyes as readonly unknown[]).length) return;
+    let id = 0;
+    const close = (then: () => void) => {
+      setBlink(true);
+      id = window.setTimeout(() => (setBlink(false), then()), 140);
+    };
+    const loop = () => {
+      id = window.setTimeout(() => close(() => (Math.random() < 0.25 ? (id = window.setTimeout(() => close(loop), 160)) : loop())), 2200 + Math.random() * 2600);
+    };
+    loop();
+    return () => clearTimeout(id);
+  }, [t]);
+  const px = `${100 / 37}%`; // un píxel del dibuix, en % de l'alçada del tió
+  return (
+    <motion.div
+      className={`relative ${className}`}
+      animate={reduce ? undefined : { y: ['0%', `-${px}`, '0%'] }}
+      transition={{ duration: 2.6, repeat: Infinity, ease: (v: number) => Math.round(v * 2) / 2 }}
+    >
+      <img src={t.src} alt={`Tió: ${t.label}`} draggable={false} className="pixelated block h-auto w-full" />
+      {blink && <ClosedEyes tio={t} />}
+    </motion.div>
+  );
+}
+
 /** El dormilega es desperta: tapa les ZZZ i els ulls tancats i hi pinta els ulls oberts. */
 function WakeUp({ tio, zzz = true }: { tio: Extract<(typeof TIOS)[number], { wake: unknown }>; zzz?: boolean }) {
   return (

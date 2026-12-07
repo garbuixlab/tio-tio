@@ -79,9 +79,9 @@ export default function DesktopNav({
             navigate('/');
           }}
           className="font-goth text-[34px] leading-none text-coral hover:opacity-80"
-          aria-label="Caga tió — inici"
+          aria-label="Caga, tió — inici"
         >
-          Caga tió
+          Caga, tió
         </a>
 
         <nav aria-label="On ets" className="absolute left-1/2 -translate-x-1/2">

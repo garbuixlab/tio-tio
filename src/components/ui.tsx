@@ -144,7 +144,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
   const steps = [
     ['Escriu el regal', 'Posa-hi un títol, unes paraules i el teu nom. Tria quin tió el portarà.'],
     ['Envia l’enllaç', 'Copia l’enllaç i passa’l a qui vulguis. Tot viatja dins l’enllaç, sense comptes.'],
-    ['Caga tió!', 'Qui el rep haurà de picar el tió amb el pal fins que cagui el regal i descobreixi la teva postal.'],
+    ['Caga, tió!', 'Qui el rep haurà de picar el tió amb el pal fins que cagui el regal i descobreixi la teva postal.'],
   ];
   return (
     <AnimatePresence>

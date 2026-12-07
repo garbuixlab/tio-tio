@@ -1,5 +1,5 @@
 /*
- * So en 8 bits amb Web Audio (sense fitxers): la tonada de «Caga tió» en bucle, fluixeta,
+ * So en 8 bits amb Web Audio (sense fitxers): la tonada de «Caga, tió» en bucle, fluixeta,
  * i efectes (cop de pal, caca que cau, regal que s'obre).
  * Els navegadors no deixen sonar res fins al primer toc: arrenca amb el primer gest de l'usuari.
  *

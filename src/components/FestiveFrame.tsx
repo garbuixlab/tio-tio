@@ -101,3 +101,36 @@ export default function FestiveFrame({
     </div>
   );
 }
+
+/**
+ * Marc de pàgina: el mateix marc, a sang a tota la finestra i sobre la retícula de la pàgina.
+ * El contingut va a dins (amb la seva alçada a `--fh`, perquè les pàgines s'hi ajustin sense scroll).
+ */
+export function PageFrame({ children, p }: { children: ReactNode; p: number }) {
+  const [vw, setVw] = useState(() => window.innerWidth);
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useLayoutEffect(() => {
+    const on = () => (setVw(window.innerWidth), setVh(window.innerHeight));
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const cols = Math.floor(vw / p);
+  const rows = Math.floor(vh / p);
+  const ox = Math.floor((vw - cols * p) / 2);
+  const oy = Math.floor((vh - rows * p) / 2);
+  const inset = FRAME_INSET * p;
+  const innerH = rows * p - 2 * inset;
+  return (
+    <div className="fixed inset-0">
+      <svg viewBox={`0 0 ${cols} ${rows}`} shapeRendering="crispEdges" className="pointer-events-none absolute" style={{ left: ox, top: oy, width: cols * p, height: rows * p }} aria-hidden>
+        <path d={runsPath(frameRows(cols, rows))} fill={BLUE} />
+      </svg>
+      <div
+        className="absolute overflow-y-auto overflow-x-hidden"
+        style={{ left: ox + inset, top: oy + inset, width: cols * p - 2 * inset, height: innerH, ['--fh' as string]: `${innerH}px` }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

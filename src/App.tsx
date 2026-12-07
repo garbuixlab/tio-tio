@@ -3,6 +3,8 @@ import { useRoute } from './lib/router';
 import { useDraft } from './lib/draft';
 import { unlockAudio } from './lib/sound';
 import { SoundToggle } from './components/ui';
+import { FRAME_INSET } from './components/FestiveFrame';
+import { usePixel } from './components/PixelArt';
 import Home from './views/Home';
 import Configure from './views/Configure';
 import Result from './views/Result';
@@ -28,11 +30,20 @@ export default function App() {
     };
   }, []);
 
+  const p = usePixel();
+  // Dins el simulador de la pantalla d'enviar (iframe) no cal el botó de so: ja hi és el de la pàgina.
+  const embedded = window.self !== window.top;
   return (
     <div className="relative min-h-dvh bg-cream">
-      <div className={`fixed right-[max(8px,env(safe-area-inset-right))] top-[max(8px,env(safe-area-inset-top))] z-40 ${route === 'rep' ? 'lg:hidden' : ''}`}>
+      {!embedded && (
+      <div
+        className={`fixed right-[max(8px,env(safe-area-inset-right))] top-[max(8px,env(safe-area-inset-top))] z-40 ${route === 'rep' ? 'lg:hidden' : ''}`}
+        // A la pàgina de qui rep, dins del marc blau
+        style={route === 'rep' ? { top: FRAME_INSET * p, right: FRAME_INSET * p } : undefined}
+      >
         <SoundToggle />
       </div>
+      )}
       <div className="relative z-10">
         {route === 'home' && <Home />}
         {route === 'crea' && <Configure gift={gift} update={update} />}

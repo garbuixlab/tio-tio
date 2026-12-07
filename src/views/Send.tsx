@@ -1,12 +1,11 @@
 /*
- * Pantalla 3 — envia l'enllaç: simulador de tot el que veurà qui el rep (la pàgina real, en una pantalla de mòbil 9:16
- * reduïda dins el marc nadalenc) i els botons per copiar-ne o enviar-ne l'enllaç. Sense scroll.
+ * Pantalla 3 — envia l'enllaç: simulador de tot el que veurà qui el rep (la pàgina real, amb el seu marc blau,
+ * en una pantalla de mòbil 9:16 reduïda) i els botons per copiar-ne o enviar-ne l'enllaç. Sense scroll.
  */
 import { useEffect, useMemo } from 'react';
-import FestiveFrame from '../components/FestiveFrame';
 import Footer from '../components/Footer';
 import { BackButton, PixelButton, StepLabel, Toast, useToast } from '../components/ui';
-import { usePixel } from '../components/PixelArt';
+import { useSize } from '../components/PixelArt';
 import { encodeGift, linkFor } from '../lib/link';
 import { backTo, navigate } from '../lib/router';
 import type { Gift } from '../lib/model';
@@ -17,7 +16,9 @@ const PHONE_W = 390;
 const PHONE_H = Math.round((PHONE_W * 16) / 9);
 
 export default function Send({ gift }: { gift: Gift }) {
-  const p = usePixel();
+  // El simulador (9:16) tan gran com hi càpiga.
+  const [area, size] = useSize<HTMLDivElement>();
+  const simW = Math.floor(Math.min(size.w, (size.h * 9) / 16));
   const [toast, setToast] = useToast();
 
   // Sense títol no hi ha regal: torna a editar la postal.
@@ -46,7 +47,7 @@ export default function Send({ gift }: { gift: Gift }) {
   };
   const share = async () => {
     try {
-      await navigator.share({ title: 'Caga tió!', text: 'T’he amagat un regal dins un tió. Agafa el pal i fes-lo cagar!', url: linkFor(gift) });
+      await navigator.share({ title: 'Caga, tió!', text: 'T’he amagat un regal dins un tió. Agafa el pal i fes-lo cagar!', url: linkFor(gift) });
     } catch {
       /* cancel·lat */
     }
@@ -64,18 +65,19 @@ export default function Send({ gift }: { gift: Gift }) {
           <p className="truncate text-[14px] italic text-ink">Així ho veurà</p>
         </div>
 
-        <FestiveFrame p={p} ratio={16 / 9} className="mt-3 min-h-0 flex-1">
-          {({ w }) => (
-            <div className="h-full w-full overflow-hidden bg-cream">
+        {/* La pàgina de qui rep, amb el seu marc blau, en una pantalla de mòbil reduïda */}
+        <div ref={area} className="mt-3 flex min-h-0 flex-1 justify-center">
+          {simW > 0 && (
+            <div className="overflow-hidden bg-cream" style={{ width: simW, height: Math.round((simW * 16) / 9) }}>
               <iframe
                 title="Simulador de qui rep el regal"
                 src={src}
                 className="block origin-top-left border-0 bg-cream"
-                style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${w / PHONE_W})` }}
+                style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${simW / PHONE_W})` }}
               />
             </div>
           )}
-        </FestiveFrame>
+        </div>
 
         <div className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col gap-2">
           <PixelButton onClick={copy}>Copia l’enllaç</PixelButton>

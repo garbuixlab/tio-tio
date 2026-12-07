@@ -154,7 +154,7 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
 export async function sharePostalImage(gift: Gift): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const blob = await renderPostal(gift);
   const file = new File([blob], 'postal-caga-tio.png', { type: 'image/png' });
-  const data = { files: [file], title: 'Caga tió!', text: 'Mira què m’ha cagat el tió 🎁' };
+  const data = { files: [file], title: 'Caga, tió!', text: 'Mira què m’ha cagat el tió 🎁' };
   if (navigator.canShare?.(data)) {
     try {
       await navigator.share(data);
