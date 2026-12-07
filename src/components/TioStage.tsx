@@ -34,9 +34,13 @@ export interface StageGrid {
   cols: number;
   rows: number;
 }
-/** Files que necessita l'escena en mode retícula: marge, tió (37), terra amb el regal (19) i marge. */
-export const STAGE_ROWS = 1 + 37 + 1 + 19 + 1;
-export const STAGE_MIN_COLS = 57;
+/*
+ * Mode retícula (el simulador de l'editor): el tió caga pel darrere, a terra al costat de la cua (no a sota),
+ * perquè l'escena sigui baixa i sempre càpiga dins la manta.
+ * Files: marge, tió (37) i marge. Columnes: marge, tió (55), espai, regal (17) i marge.
+ */
+export const STAGE_ROWS = 1 + 37 + 1;
+export const STAGE_MIN_COLS = 1 + 55 + 1 + 17 + 1;
 const DROP_N = 12; // els sprites del que caga fan 12×12
 /** Cel·la (dins del tió de 55×37) d'on surt el que caga: la cua. */
 const TAIL = { c: 44, r: 24 };
@@ -181,21 +185,17 @@ export default function TioStage({
   const zzzBox = !zzz && 'zzz' in t ? t.zzz : null;
   const g = grid
     ? (() => {
-        const tioC = Math.floor((grid.cols - 55) / 2);
-        const giftC = Math.floor((grid.cols - GIFT[0].length) / 2);
-        const giftR = grid.rows - 1 - GIFT.length;
-        // Llocs a terra per al que caga: a la dreta i a l'esquerra del regal, cap enfora.
-        const slots: number[] = [];
-        for (let i = 0; ; i++) {
-          const r = giftC + GIFT[0].length + 1 + i * (DROP_N + 1);
-          const l = giftC - 1 - DROP_N - i * (DROP_N + 1);
-          const okR = r + DROP_N <= grid.cols - 1;
-          const okL = l >= 1;
-          if (!okR && !okL) break;
-          if (okR) slots.push(r);
-          if (okL) slots.push(l);
-        }
-        return { ...grid, tioC, tioR: 1, giftC, giftR, slots };
+        // El tió i el regal, centrats junts; el regal just darrere la cua.
+        const tioC = Math.max(1, Math.floor((grid.cols - (STAGE_MIN_COLS - 2)) / 2));
+        const tioR = 1;
+        const giftC = tioC + 55 + 1;
+        const ground = tioR + 37; // fila just sota les potes
+        const giftR = ground - GIFT.length;
+        // Llocs a terra per al que caga: primer on anirà el regal (se'n retira quan surt) i després cap a la dreta.
+        const giftSlot = giftC + Math.floor((GIFT[0].length - DROP_N) / 2);
+        const slots = [giftSlot];
+        for (let x = giftC + GIFT[0].length + 1; x + DROP_N <= grid.cols - 1; x += DROP_N + 1) slots.push(x);
+        return { ...grid, tioC, tioR, giftC, giftR, ground, giftSlot, slots };
       })()
     : null;
   const gRef = useRef(g);
@@ -283,7 +283,7 @@ export default function TioStage({
               id: Date.now() + Math.random(),
               idx: Math.floor(Math.random() * DROPS.length),
               landX: G.slots[n % total] ?? 1,
-              landY: G.rows - 1 - DROP_N,
+              landY: G.ground - DROP_N,
               rot: 0,
             };
           })()
@@ -300,6 +300,9 @@ export default function TioStage({
       window.setTimeout(sfxTada, 120);
       navigator.vibrate?.([30, 40, 30, 40, 120]);
       setGift(true);
+      // El regal cau on hi havia la primera cosa: la treu perquè el regal quedi sol i es vegi clar.
+      const G = gRef.current;
+      if (G) setDrops((ds) => ds.filter((d) => d.landX !== G.giftSlot));
     }
   }, [onHit, reduce, tioAnim]);
 
@@ -384,7 +387,7 @@ export default function TioStage({
         </motion.div>
       </button>
 
-      {/* El que caga: surt pel darrere i cau a terra, a sota del tió */}
+      {/* El que caga: surt per la cua i cau a terra, darrere del tió */}
       {g &&
         drops.map((d) => {
           const D = DROPS[d.idx];
@@ -425,7 +428,7 @@ export default function TioStage({
         );
       })}
 
-      {/* El regal: cau al mig, a sota del tió, i batega */}
+      {/* El regal: surt per la cua (al simulador cau darrere el tió; a qui rep, al mig, a sota) i batega */}
       <AnimatePresence>
         {gift && g && (
           <motion.button
@@ -435,8 +438,15 @@ export default function TioStage({
             aria-label="Obre el regal"
             className="absolute z-10"
             style={{ left: g.giftC * g.px, top: g.giftR * g.px, width: GIFT[0].length * g.px }}
-            initial={reduce ? { opacity: 0 } : { y: -(g.giftR - g.tioR - 20) * g.px }}
-            animate={reduce ? { opacity: 1 } : { y: [-(g.giftR - g.tioR - 20) * g.px, -6 * g.px, 0, -2 * g.px, 0] }}
+            initial={reduce ? { opacity: 0 } : { x: (g.tioC + TAIL.c - 8 - g.giftC) * g.px, y: (g.tioR + TAIL.r - 10 - g.giftR) * g.px }}
+            animate={
+              reduce
+                ? { opacity: 1 }
+                : {
+                    x: [(g.tioC + TAIL.c - 8 - g.giftC) * g.px, ((g.tioC + TAIL.c - 8 - g.giftC) * g.px) / 2, 0, 0, 0],
+                    y: [(g.tioR + TAIL.r - 10 - g.giftR) * g.px, (g.tioR + TAIL.r - 18 - g.giftR) * g.px, 0, -2 * g.px, 0],
+                  }
+            }
             transition={{ duration: 0.9, times: [0, 0.3, 0.7, 0.85, 1], ease: (v: number) => Math.round(v * 8) / 8 }}
           >
             <motion.div

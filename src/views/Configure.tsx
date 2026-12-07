@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import TioStage, { STAGE_MIN_COLS, STAGE_ROWS, type HitResult } from '../components/TioStage';
-import FestiveFrame, { bandRows, frameColor } from '../components/FestiveFrame';
+import FestiveFrame, { bandRows, FRAME_INSET, frameColor } from '../components/FestiveFrame';
 import { runsPath, useSize } from '../components/PixelArt';
 import Footer from '../components/Footer';
 import { BackButton, PixelButton, StepLabel } from '../components/ui';
@@ -50,7 +50,10 @@ function StepButton({ onStep, label, children, disabled }: { onStep: () => void;
 
 /** Tions en fila (scroll horitzontal; a escriptori, en una graella de 2×2): arriba fins a les vores de la pantalla, però comença i encaixa alineada amb el número del pas. Miniatures a escala entera, sense fons. */
 function TioRow({ value, onChange, p }: { value: number; onChange: (i: number) => void; p: number }) {
-  const s = Math.max(2, Math.round(p / 2)); // 1 píxel del tió = s px
+  // 1 píxel del tió = s px. Al mòbil, més petit: un nombre sencer de punts físics de pantalla (p. ex. 1,67 px a una pantalla 3×), perquè els píxels quedin iguals.
+  const dpr = window.devicePixelRatio || 1;
+  const base = Math.max(2, Math.round(p / 2));
+  const s = window.innerWidth < 1024 && base <= 2 && dpr > 1 ? Math.round(1.6 * dpr) / dpr : base;
   return (
     <div role="radiogroup" aria-label="Tria el teu tió" className="no-scrollbar -mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 py-1 lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
       {TIOS.map((t, i) => (
@@ -62,7 +65,7 @@ function TioRow({ value, onChange, p }: { value: number; onChange: (i: number) =
           aria-label={t.label}
           onClick={() => onChange(i)}
           className={`flex shrink-0 snap-start justify-center bg-transparent transition-transform duration-100 active:scale-[0.97] ${i === value ? 'outline outline-[3px] -outline-offset-[3px] outline-coral' : 'outline outline-1 -outline-offset-1 outline-coral/50'}`}
-          style={{ padding: s * 3 }}
+          style={{ padding: Math.round(s * 3) }}
         >
           {/* Tots a la mateixa línia de terra: el dormilega (més baix) es baixa les files buides que té a sota */}
           <div className="overflow-hidden" style={{ width: 55 * s, height: 37 * s }}>
@@ -76,9 +79,11 @@ function TioRow({ value, onChange, p }: { value: number; onChange: (i: number) =
 
 /** Mantes del tió (marcs): les 4 a tot l'ample de la columna, cadascuna amb una tira de la seva sanefa i el seu color. */
 function FrameRow({ value, onChange, p }: { value: number; onChange: (i: number) => void; p: number }) {
-  const s = Math.max(3, Math.round(p * 0.75)); // 1 cel·la de la sanefa = s px
-  const pad = s * 2;
-  const GAP = 12;
+  // 1 cel·la de la sanefa = s px. Al mòbil, més petites i més juntes.
+  const mobile = window.innerWidth < 1024;
+  const s = mobile ? 2 : Math.max(3, Math.round(p * 0.75));
+  const pad = mobile ? 4 : s * 2;
+  const GAP = mobile ? 8 : 12;
   const [area, size] = useSize<HTMLDivElement>();
   // Cel·les que hi caben a cada mostra (sempre píxels sencers).
   const cols = Math.max(7, Math.floor(((size.w - 3 * GAP) / 4 - 2 * pad) / s));
@@ -141,7 +146,7 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
   // Línia de progrés, a sota de l'escena.
   const EXTRA = 3 * p;
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="flex min-h-dvh flex-col">
       {/* Mòbil: una columna. Escriptori: els passos 1–3 i «Següent» a l'esquerra, el simulador gran a la dreta. */}
       <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))] lg:grid lg:max-w-[1240px] lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_auto_auto_auto_1fr_auto] lg:gap-x-16 lg:px-10 lg:pb-8">
         <div className="-ml-3 h-11 shrink-0 lg:col-start-1">
@@ -196,7 +201,8 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
               {tries >= gift.hits ? 'Toca el regal' : 'Toca el tió'}
             </p>
           </div>
-          <FestiveFrame p={p} variant={gift.frame} className="mt-3 min-h-0 flex-1">
+          {/* Alçada mínima: la manta amb l'escena a píxel 3 (a les pantalles molt baixes, la pàgina fa una mica d'scroll) */}
+          <FestiveFrame p={p} variant={gift.frame} className="mt-3 min-h-0 flex-1" style={{ minHeight: 2 * FRAME_INSET * p + STAGE_ROWS * 3 + EXTRA + 3 * p }}>
             {({ w, h }) => {
               // Píxel del simulador: el més gran (fins al de la pàgina) amb què hi cap l'escena sencera.
               // A escriptori (simulador ample) pot ser una mica més gran que el píxel de la pàgina.
@@ -213,8 +219,8 @@ export default function Configure({ gift, update }: { gift: Gift; update: (p: Pa
                     grid={grid}
                     style={{ marginLeft: Math.floor((w - grid.cols * sp) / 2), marginTop: Math.max(0, Math.floor((h - STAGE_ROWS * sp - EXTRA) / 2 / sp) * sp) }}
                   />
-                  {/* Progrés dels cops, en píxels */}
-                  <div className="flex flex-wrap justify-center" style={{ gap: sp, marginTop: sp }} aria-label={`${tries} de ${gift.hits} cops`}>
+                  {/* Progrés dels cops, en píxels: sempre a baix, tocant la sanefa de la manta */}
+                  <div className="mt-auto flex flex-wrap justify-center pt-1" style={{ gap: sp }} aria-label={`${tries} de ${gift.hits} cops`}>
                     {Array.from({ length: gift.hits }, (_, i) => (
                       <span key={i} className={i < tries ? 'bg-coral' : 'bg-coral/20'} style={{ width: sp * 2, height: sp * 2 }} />
                     ))}

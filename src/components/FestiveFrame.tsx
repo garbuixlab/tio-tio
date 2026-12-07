@@ -5,7 +5,7 @@
  * Els motius es reparteixen igual a cada costat perquè la sanefa sigui simètrica i tanqui amb × a cada cantó.
  * `children` rep la mida interior (px) perquè el contingut s'hi pugui encaixar.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { runsPath, useSize } from './PixelArt';
 import { FRAMES } from '../lib/model';
 const BORDER = 7; // gruix de la vora, en cel·les
@@ -81,8 +81,10 @@ export default function FestiveFrame({
   className = '',
   ratio,
   variant = 0,
+  style,
 }: {
   children: (inner: { w: number; h: number }) => ReactNode;
+  style?: CSSProperties;
   p?: number;
   className?: string;
   /** Proporció fixa de l'interior (alçada / amplada), p. ex. 16/9 per a una pantalla de mòbil: el marc s'hi ajusta sencer. */
@@ -117,9 +119,14 @@ export default function FestiveFrame({
     if (Math.abs(d.x - nudge.x) > 0.01 || Math.abs(d.y - nudge.y) > 0.01) setNudge(d);
   });
   return (
-    <div ref={ref} className={`flex items-start justify-center ${className}`}>
+    // El marc no empeny l'alçada del contenidor (va en absolut): així el contenidor pot créixer o encongir-se sense bucles.
+    <div ref={ref} className={`relative ${className}`} style={style}>
       {ok && (
-        <div ref={box} className="relative" style={{ width: cols * p, height: rows * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}>
+        <div
+          ref={box}
+          className="absolute top-0"
+          style={{ left: Math.floor((size.w - cols * p) / 2), width: cols * p, height: rows * p, transform: `translate(${nudge.x}px, ${nudge.y}px)` }}
+        >
           <svg viewBox={`0 0 ${cols} ${rows}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
             <path d={runsPath(frameRows(cols, rows, variant))} fill={frameColor(variant)} />
           </svg>
