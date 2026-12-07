@@ -17,7 +17,7 @@ import Send from './views/Send';
  */
 export default function App() {
   const route = useRoute();
-  const [gift, update] = useDraft();
+  const [gift, update, startNew] = useDraft();
 
   // La música només pot sonar després del primer gest de l'usuari.
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function App() {
       </div>
       )}
       <div className="relative z-10">
-        {route === 'home' && <Home />}
+        {route === 'home' && <Home onStart={startNew} />}
         {route === 'crea' && <Configure gift={gift} update={update} />}
         {route === 'postal' && <Result gift={gift} update={update} />}
         {route === 'envia' && <Send gift={gift} />}

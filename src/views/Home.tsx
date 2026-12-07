@@ -36,7 +36,7 @@ const HOME_TIO = (() => {
 const STAGE_W = 1 / 0.84;
 const STAGE_ASPECT = 0.7;
 
-export default function Home() {
+export default function Home({ onStart }: { onStart: () => void }) {
   const p = usePixel();
   const [help, setHelp] = useState(false);
   const [area, size] = useSize<HTMLDivElement>();
@@ -77,7 +77,14 @@ export default function Home() {
         </div>
 
         <div className="mx-auto w-full max-w-[480px] px-6 pb-4 pt-10">
-          <PixelButton onClick={() => navigate('/crea')}>Comença</PixelButton>
+          <PixelButton
+            onClick={() => {
+              onStart();
+              navigate('/crea');
+            }}
+          >
+            Comença
+          </PixelButton>
         </div>
       </main>
       <Footer />

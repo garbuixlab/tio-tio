@@ -8,6 +8,7 @@ import { BackButton, PixelButton, StepLabel, Toast, useToast } from '../componen
 import { useSize } from '../components/PixelArt';
 import { encodeGift, linkFor } from '../lib/link';
 import { backTo, navigate } from '../lib/router';
+import { markSent } from '../lib/draft';
 import type { Gift } from '../lib/model';
 import { PREVIEW_KEY } from './Result';
 
@@ -40,14 +41,17 @@ export default function Send({ gift }: { gift: Gift }) {
     const url = linkFor(gift);
     try {
       await navigator.clipboard.writeText(url);
+      markSent();
       setToast('Enllaç copiat!');
     } catch {
+      markSent();
       window.prompt('Copia l’enllaç:', url);
     }
   };
   const share = async () => {
     try {
       await navigator.share({ title: 'Caga, tió!', text: 'T’he amagat un regal dins un tió. Agafa el pal i fes-lo cagar!', url: linkFor(gift) });
+      markSent();
     } catch {
       /* cancel·lat */
     }
