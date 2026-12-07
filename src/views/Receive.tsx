@@ -311,7 +311,7 @@ function ReceiveInner({ onNew, hash, gift }: { onNew: () => void; hash: string; 
           </div>
           {/* Mòbil: el missatge a dalt de la postal (a escriptori va al costat, amb els botons) */}
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4 }} className="mb-4 shrink-0 lg:hidden">
-            <h1 className="text-balance font-goth text-[clamp(36px,11vw,48px)] leading-[0.8] tracking-[-0.04em] text-coral">{from ? `Un regal de ${from}` : 'El teu regal'}</h1>
+            <h1 className="font-goth text-[clamp(36px,11vw,48px)] leading-[0.8] tracking-[-0.04em] text-coral">{from ? (<>Un regal de<br />{from}</>) : 'El teu regal'}</h1>
             <p className="mt-2 text-[15px] italic leading-snug text-ink">Guarda’t la postal o comparteix-la. I si vols, torna-li el regal amb un tió teu.</p>
           </motion.div>
           <motion.div
@@ -325,7 +325,7 @@ function ReceiveInner({ onNew, hash, gift }: { onNew: () => void; hash: string; 
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col items-stretch gap-2 lg:mt-0 lg:gap-3">
             <div className="mb-6 hidden lg:block">
-              <h1 className="font-goth text-[56px] leading-[0.8] tracking-[-0.04em] text-coral">{from ? `Un regal de ${from}` : 'El teu regal'}</h1>
+              <h1 className="font-goth text-[56px] leading-[0.8] tracking-[-0.04em] text-coral">{from ? (<>Un regal de<br />{from}</>) : 'El teu regal'}</h1>
               <p className="mt-3 text-[17px] italic leading-snug text-ink">Guarda’t la postal o comparteix-la. I si vols, torna-li el regal amb un tió teu.</p>
             </div>
             {/* Dins el simulador d'enviar (iframe) els botons només es mostren: no es pot compartir ni obrir un editor dins l'editor. */}
