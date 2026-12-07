@@ -5,11 +5,9 @@ declare const process: { env: Record<string, string | undefined> };
 
 /*
  * Les xarxes i els xats volen la imatge de la targeta amb l'adreça sencera.
- * SITE_URL si es defineix; si no, el domini de producció que dona Vercel en compilar.
+ * El domini de producció; SITE_URL per canviar-lo (p. ex. per provar un altre desplegament).
  */
-const SITE =
-  process.env.SITE_URL?.replace(/\/$/, '') ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
+const SITE = (process.env.SITE_URL ?? 'https://tio.garbuix.site').replace(/\/$/, '');
 
 /** Targetes per compartir: la general (index.html) i la del regal (t.html, servida a /t: vegeu vercel.json). */
 function shareCards(): Plugin {
