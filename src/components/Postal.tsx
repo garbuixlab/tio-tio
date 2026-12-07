@@ -231,13 +231,13 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; styl
             label="Títol de la postal"
             data-fit="title"
             max={TITLE_MAX}
-            className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35 ${titleMissing ? 'shadow-[0_0_0_1.5px_#FF716C]' : ''}`}
+            className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] [word-spacing:-0.15em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35 ${titleMissing ? 'shadow-[0_0_0_1.5px_#FF716C]' : ''}`}
             style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
           />
         ) : (
           <h2
           data-fit="title"
-          className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] [overflow-wrap:anywhere] ${title ? 'text-coral' : 'text-coral/35'}`}
+          className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] [word-spacing:-0.15em] [overflow-wrap:anywhere] ${title ? 'text-coral' : 'text-coral/35'}`}
           style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
         >
           {title || PLACEHOLDER_TITLE}

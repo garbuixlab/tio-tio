@@ -10,6 +10,11 @@ const H = 1350;
 const CORAL = '#FF716C';
 const INK = '#2B201E';
 
+/** Espai entre paraules del títol: més estret que el normal (com el `word-spacing` de <Postal>), en em. */
+const TITLE_WORD_SPACING = -0.15;
+/** Adreça que surt al peu de la imatge. */
+const SITE_LABEL = 'TIO.GARBUIX.SITE';
+
 const loadImg = (src: string) =>
   new Promise<HTMLImageElement>((res, rej) => {
     const i = new Image();
@@ -18,13 +23,16 @@ const loadImg = (src: string) =>
     i.src = src;
   });
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
+/** Amplada d'una línia amb `ws` px de més (o de menys) a cada espai entre paraules. */
+const lineWidth = (ctx: CanvasRenderingContext2D, line: string, ws: number) => ctx.measureText(line).width + (line.split(' ').length - 1) * ws;
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, ws = 0): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
     let line = '';
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const test = line ? `${line} ${word}` : word;
-      if (ctx.measureText(test).width <= max || !line) line = test;
+      if (lineWidth(ctx, test, ws) <= max || !line) line = test;
       else {
         out.push(line);
         line = word;
@@ -50,7 +58,7 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   c.height = H;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'alphabetic';
   const u = W / 100;
 
   // Targeta blanca a sang i vores de punt de creu
@@ -70,6 +78,23 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   const setSpacing = (v: string) => {
     if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = v;
   };
+  /*
+   * Pinta una línia com ho fa el navegador: dins una caixa de línia d'alçada `lh` que comença a `top`,
+   * amb el text centrat verticalment segons les mètriques de la font (així queda igual que a la pantalla).
+   * `ws`: px de més a cada espai (es pinta paraula a paraula, perquè no tots els navegadors tenen wordSpacing al canvas).
+   */
+  const drawLine = (text: string, x: number, top: number, lh: number, ws = 0) => {
+    const m = ctx.measureText('Hg');
+    const asc = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;
+    const desc = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
+    const base = top + (lh - (asc + desc)) / 2 + asc;
+    if (!ws) return ctx.fillText(text, x, base);
+    const space = ctx.measureText(' ').width + ws;
+    for (const word of text.split(' ')) {
+      ctx.fillText(word, x, base);
+      x += ctx.measureText(word).width + space;
+    }
+  };
 
   // Peu: tió + regal i text de detall
   const tw = inner * 0.4;
@@ -86,11 +111,12 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
     msgSize = 4.6 * u * m;
     msgLh = msgSize * 1.375;
     ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
+    setSpacing('0px'); // el text de detall no té l'espaiat de lletres del títol
     msg = message ? wrap(ctx, message, inner) : [];
     size = (titleSize(title, gift.scale) / 100) * W * k;
     ctx.font = `${size}px "Jacquarda Bastarda 9"`;
     setSpacing(`${-0.04 * size}px`);
-    lines = wrap(ctx, title, inner);
+    lines = wrap(ctx, title, inner, TITLE_WORD_SPACING * size);
     const footH = th + (msg.length ? 4 * u + msg.length * msgLh : 0);
     return lines.length * size * 0.8 + fromH + 4 * u + footH <= H - 18 * u;
   };
@@ -99,20 +125,20 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   ctx.fillStyle = CORAL;
   let y = 9 * u;
   for (const line of lines) {
-    ctx.fillText(line, px, y);
+    drawLine(line, px, y, size * 0.8, TITLE_WORD_SPACING * size);
     y += size * 0.8;
   }
   setSpacing('0px');
   if (from) {
     ctx.font = `italic ${4.4 * u}px "IBM Plex Serif"`;
-    ctx.fillText(`– ${from}`, px, y + 3 * u);
+    drawLine(`– ${from}`, px, y + 3 * u, 4.4 * u * 1.25);
   }
 
   // Baix, de baix a dalt
   let by = H - 9 * u - msg.length * msgLh;
   ctx.fillStyle = INK;
   ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
-  msg.forEach((l, i) => ctx.fillText(l, px, by + i * msgLh + 0.6 * u));
+  msg.forEach((l, i) => drawLine(l, px, by + i * msgLh, msgLh));
   if (msg.length) by -= 4 * u;
   // El tió, en mirall (mira cap a la dreta), sense el regal
   ctx.save();
@@ -130,19 +156,17 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
     ctx.drawImage(tio, (zx / t.w) * tio.naturalWidth, (zy / t.h) * tio.naturalHeight, (zw / t.w) * tio.naturalWidth, (zh / t.h) * tio.naturalHeight, dx, by - th + zy * k, zw * k, zh * k);
   }
 
-  // Firma del web, discreta a baix
+  // Peu: l'adreça del web a baix a l'esquerra i el logo de Garbuix a baix a la dreta (com a la postal), centrats a la mateixa alçada.
+  const lw = 15 * u;
+  const lh = lw / GARBUIX_RATIO;
+  const footY = H - 3.4 * u - lh; // dalt del logo
   ctx.fillStyle = CORAL;
   ctx.globalAlpha = 0.7;
   ctx.font = `${2.4 * u}px "Pixelify Sans"`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`CAGA TIÓ · ${window.location.host.toUpperCase()}`, W / 2, H - 5.2 * u);
+  drawLine(SITE_LABEL, px, footY, lh);
   ctx.globalAlpha = 1;
-
-  // Logo de Garbuix, petit, a baix a la dreta (com a la postal)
-  const lw = 15 * u;
-  const lh = lw / GARBUIX_RATIO;
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(logo, W - 9 * u - lw, H - 3.4 * u - lh, lw, lh);
+  ctx.drawImage(logo, W - 9 * u - lw, footY, lw, lh);
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No s’ha pogut crear la imatge'))), 'image/png'));
 }
