@@ -22,11 +22,15 @@ body {
   background: #ffd9d6;
 }
 
-/* Amb ratolí, el pal fa de cursor a tota la pàgina on hi ha un tió per picar. */
+/* Amb ratolí, el pal fa de cursor dins l'escena del tió; sobre el regal, la mà de clicar. */
 @media (pointer: fine) {
-  .stick-page,
-  .stick-page * {
+  .stick-zone,
+  .stick-zone * {
     cursor: none !important;
+  }
+  .stick-zone [data-gift],
+  .stick-zone [data-gift] * {
+    cursor: pointer !important;
   }
 }
 

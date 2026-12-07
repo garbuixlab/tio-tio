@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { useRoute } from './lib/router';
+import { navigate, useRoute } from './lib/router';
 import { useDraft } from './lib/draft';
-import { unlockAudio } from './lib/sound';
+import { audioRunning, unlockAudio } from './lib/sound';
 import { SoundToggle } from './components/ui';
 import { FRAME_INSET } from './components/FestiveFrame';
 import { usePixel } from './components/PixelArt';
@@ -17,17 +17,22 @@ import Send from './views/Send';
  */
 export default function App() {
   const route = useRoute();
-  const [gift, update, startNew] = useDraft();
+  const [gift, update, startNew, reset] = useDraft();
 
-  // La música només pot sonar després del primer gest de l'usuari.
+  /*
+   * La música sona des del principi (si no s'ha silenciat amb l'altaveu). Si el navegador bloqueja l'àudio
+   * fins al primer gest, arrenca amb la primera interacció de qualsevol mena.
+   */
   useEffect(() => {
-    const go = () => unlockAudio();
-    window.addEventListener('pointerdown', go, { once: true });
-    window.addEventListener('keydown', go, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', go);
-      window.removeEventListener('keydown', go);
+    if (window.self !== window.top) return; // el simulador (iframe) no fa sonar una segona música
+    unlockAudio();
+    const evs = ['pointerdown', 'keydown', 'touchstart', 'touchend', 'click'] as const;
+    const go = () => {
+      unlockAudio();
+      if (audioRunning()) evs.forEach((e) => window.removeEventListener(e, go, true));
     };
+    evs.forEach((e) => window.addEventListener(e, go, true));
+    return () => evs.forEach((e) => window.removeEventListener(e, go, true));
   }, []);
 
   const p = usePixel();
@@ -48,8 +53,8 @@ export default function App() {
         {route === 'home' && <Home onStart={startNew} />}
         {route === 'crea' && <Configure gift={gift} update={update} />}
         {route === 'postal' && <Result gift={gift} update={update} />}
-        {route === 'envia' && <Send gift={gift} />}
-        {route === 'rep' && <Receive />}
+        {route === 'envia' && <Send gift={gift} onNew={() => (reset(), navigate('/crea'))} />}
+        {route === 'rep' && <Receive onNew={reset} />}
       </div>
     </div>
   );

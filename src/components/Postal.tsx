@@ -1,5 +1,5 @@
 /*
- * La postal, sempre en format vertical 9:16 (a punt per compartir a xarxes/stories): no canvia mai de proporció.
+ * La postal, sempre en format vertical 4:5 (el format d'imatge de les xarxes): no canvia mai de proporció.
  *  - El títol va a dalt i creix cap avall; la firma, just a sota.
  *  - El text de detall va a baix i creix cap amunt; el tió (en mirall), just a sobre.
  *  - Totes les mides són relatives a l'amplada (cqw), així es veu igual a qualsevol mida.
@@ -9,7 +9,7 @@ import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import { clipIn, clipOut } from '../lib/pixelart';
 import { FLAKE_SRC, GARBUIX_SRC, limitLines, MESSAGE_MAX, NAME_MAX, PLACEHOLDER_MESSAGE, PLACEHOLDER_TITLE, TIOS, TITLE_MAX, type Gift } from '../lib/model';
 
-export const POSTAL_RATIO = 9 / 16;
+export const POSTAL_RATIO = 4 / 5;
 
 /** Mida automàtica del títol, en % de l'amplada de la postal (cqw). */
 export function titleSize(title: string, scale = 1): number {
@@ -26,38 +26,66 @@ export const STITCH_BG = `url("${FLAKE_SRC}")`;
 /**
  * Si el contingut no hi cap (la postal té proporció fixa), primer s'encongeix el títol fins a un punt,
  * després el text de detall, i si encara no hi cap, el títol una mica més.
+ * Es busca la mida més gran que hi cap de manera contínua (cerca binària), així el títol creix i s'encongeix suau.
  */
 const TITLE_SOFT_MIN = 0.6;
-const MSG_MIN = 0.6;
-const TITLE_MIN = 0.3;
-const STEP = 0.92;
+const MSG_MIN = 0.5;
+const TITLE_MIN = 0.25;
 
-/** Ordre d'encongiment compartit amb la imatge per compartir. */
-export function shrinkStep(k: number, m: number): [number, number] | null {
-  if (k > TITLE_SOFT_MIN) return [k * STEP, m];
-  if (m > MSG_MIN) return [k, m * STEP];
-  if (k > TITLE_MIN) return [k * STEP, m];
-  return null;
+/** Troba el factor més gran de [lo, hi] amb què `ok` es compleix (suposant que `ok(lo)` es compleix). */
+function maxFit(lo: number, hi: number, ok: (v: number) => boolean) {
+  for (let i = 0; i < 10; i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
-function useFit(deps: unknown[]) {
+/** Ordre d'encongiment compartit amb la imatge per compartir: retorna [títol, text]. */
+export function solveFit(fits: (k: number, m: number) => boolean): [number, number] {
+  if (fits(1, 1)) return [1, 1];
+  if (fits(TITLE_SOFT_MIN, 1)) return [maxFit(TITLE_SOFT_MIN, 1, (k) => fits(k, 1)), 1];
+  if (fits(TITLE_SOFT_MIN, MSG_MIN)) return [TITLE_SOFT_MIN, maxFit(MSG_MIN, 1, (m) => fits(TITLE_SOFT_MIN, m))];
+  return [maxFit(TITLE_MIN, TITLE_SOFT_MIN, (k) => fits(k, MSG_MIN)), MSG_MIN];
+}
+
+/**
+ * Mesura de debò: prova mides directament sobre el DOM (títol i text marcats amb data-fit) abans de pintar,
+ * i desa el resultat. `sizes` dona la mida base (en cqw) del títol i del text.
+ */
+function useFit(deps: unknown[], sizes: { title: number; msg: number }) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<[number, number]>([1, 1]);
-  useLayoutEffect(() => {
-    setFit([1, 1]);
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tick, setTick] = useState(0);
+  const sizesRef = useRef(sizes);
+  sizesRef.current = sizes;
   useLayoutEffect(() => {
     const i = inner.current;
-    if (!i || i.scrollHeight <= i.clientHeight + 1) return;
-    const next = shrinkStep(fit[0], fit[1]);
-    if (next) setFit(next);
-  });
+    if (!i) return;
+    const tEl = i.querySelector<HTMLElement>('[data-fit="title"]');
+    const mEl = i.querySelector<HTMLElement>('[data-fit="msg"]');
+    const { title, msg } = sizesRef.current;
+    const apply = (k: number, m: number) => {
+      if (tEl) tEl.style.fontSize = `${title * k}cqw`;
+      if (mEl) mEl.style.fontSize = `${msg * m}cqw`;
+    };
+    const fits = (k: number, m: number) => {
+      apply(k, m);
+      return i.scrollHeight <= i.clientHeight + 1;
+    };
+    const next = solveFit(fits);
+    apply(next[0], next[1]);
+    setFit((f) => (Math.abs(f[0] - next[0]) < 1e-4 && Math.abs(f[1] - next[1]) < 1e-4 ? f : next));
+  }, [...deps, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = box.current;
     if (!b) return;
-    const ro = new ResizeObserver(() => setFit([1, 1]));
+    const ro = new ResizeObserver(() => setTick((t) => t + 1));
     ro.observe(b);
+    // Quan acaben de carregar les fonts, les mides canvien: torna a mesurar.
+    void document.fonts?.ready.then(() => setTick((t) => t + 1));
     return () => ro.disconnect();
   }, []);
   return { box, inner, k: fit[0], m: fit[1] };
@@ -83,6 +111,7 @@ function Editable({
   multiline = false,
   className = '',
   style,
+  'data-fit': dataFit,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -92,6 +121,7 @@ function Editable({
   multiline?: boolean;
   className?: string;
   style?: React.CSSProperties;
+  'data-fit'?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -111,6 +141,7 @@ function Editable({
       suppressContentEditableWarning
       spellCheck={false}
       data-placeholder={placeholder}
+      data-fit={dataFit}
       className={`cursor-text whitespace-pre-wrap outline-none transition-[box-shadow] focus:shadow-[0_0_0_1.5px_#FF716C] empty:before:pointer-events-none empty:before:content-[attr(data-placeholder)] ${className}`}
       style={style}
       onPointerDown={() => (intent.current = true)}
@@ -126,6 +157,8 @@ function Editable({
       }}
       onInput={(e) => {
         const el = e.currentTarget;
+        // Si s'esborra tot, el navegador hi deixa un <br>: el traiem perquè l'element quedi buit i torni a sortir el text d'exemple.
+        if (!(el.textContent ?? '').replace(/\n/g, '')) el.replaceChildren();
         let v = el.textContent ?? '';
         if (!multiline) v = v.replace(/\n/g, ' ');
         else v = limitLines(v);
@@ -168,8 +201,8 @@ function MirroredTio({ tio, className = '' }: { tio: (typeof TIOS)[number]; clas
   );
 }
 
-const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void; titleMissing?: boolean }>(function Postal({ gift, className = '', placeholders = true, onEdit, titleMissing }, ref) {
-  const fit = useFit([gift.title, gift.message, gift.from, gift.scale, gift.tio]);
+const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; style?: React.CSSProperties; placeholders?: boolean; onEdit?: (patch: Partial<Gift>) => void; titleMissing?: boolean }>(function Postal({ gift, className = '', style, placeholders = true, onEdit, titleMissing }, ref) {
+  const fit = useFit([gift.title, gift.message, gift.from, gift.scale, gift.tio], { title: titleSize(gift.title.trim(), gift.scale), msg: 4.6 });
   const t = TIOS[gift.tio] ?? TIOS[0];
   const title = gift.title.trim();
   const message = gift.message.trim();
@@ -181,7 +214,8 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
         if (typeof ref === 'function') ref(el);
         else if (ref) ref.current = el;
       }}
-      className={`relative aspect-[9/16] overflow-hidden bg-paper [container-type:inline-size] ${className}`}
+      style={style}
+      className={`relative aspect-[4/5] overflow-hidden bg-paper [container-type:inline-size] ${className}`}
     >
       {/* Vora de punt de creu (esquerra i dreta, com al disseny) */}
       <div aria-hidden className="pixelated absolute inset-y-0 left-[0.6cqw] w-[4cqw] opacity-90" style={strip} />
@@ -195,12 +229,14 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
             onChange={(v) => onEdit({ title: v })}
             placeholder={PLACEHOLDER_TITLE}
             label="Títol de la postal"
+            data-fit="title"
             max={TITLE_MAX}
             className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] text-coral [overflow-wrap:anywhere] empty:before:text-coral/35 ${titleMissing ? 'shadow-[0_0_0_1.5px_#FF716C]' : ''}`}
             style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
           />
         ) : (
           <h2
+          data-fit="title"
           className={`shrink-0 font-goth leading-[0.8] tracking-[-0.04em] [overflow-wrap:anywhere] ${title ? 'text-coral' : 'text-coral/35'}`}
           style={{ fontSize: `${titleSize(title, gift.scale) * fit.k}cqw` }}
         >
@@ -220,7 +256,7 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
 
         {/* Baix: el tió (en mirall, mira cap a la dreta) i el text que creix cap amunt */}
         <div className="flex shrink-0 items-end">
-          <MirroredTio tio={t} className="w-[50%]" />
+          <MirroredTio tio={t} className="w-[40%]" />
         </div>
         {onEdit ? (
           <Editable
@@ -228,13 +264,14 @@ const Postal = forwardRef<HTMLDivElement, { gift: Gift; className?: string; plac
             onChange={(v) => onEdit({ message: v })}
             placeholder={PLACEHOLDER_MESSAGE}
             label="Text de la postal"
+            data-fit="msg"
             max={MESSAGE_MAX}
             multiline
             className="mt-[4cqw] shrink-0 italic leading-snug text-ink empty:before:text-ink/35"
             style={{ fontSize: `${4.6 * fit.m}cqw` }}
           />
         ) : (message || placeholders) && (
-          <p className={`mt-[4cqw] shrink-0 whitespace-pre-wrap italic leading-snug ${message ? 'text-ink' : 'text-ink/35'}`} style={{ fontSize: `${4.6 * fit.m}cqw` }}>{message || PLACEHOLDER_MESSAGE}</p>
+          <p data-fit="msg" className={`mt-[4cqw] shrink-0 whitespace-pre-wrap italic leading-snug ${message ? 'text-ink' : 'text-ink/35'}`} style={{ fontSize: `${4.6 * fit.m}cqw` }}>{message || PLACEHOLDER_MESSAGE}</p>
         )}
       </div>
 

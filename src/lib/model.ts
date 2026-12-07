@@ -33,10 +33,14 @@ export const GIFT_SRC = svg('Group 82');
 export const GARBUIX_SRC = '/garbuix.png';
 export const GARBUIX_RATIO = 632 / 134;
 
-export const TITLE_MAX = 54;
-export const MESSAGE_MAX = 240;
+/*
+ * Límits generosos: s'escriu directament a la postal i el text s'encongeix sol perquè hi càpiga.
+ * Només eviten textos absurdament llargs (i enllaços massa llargs).
+ */
+export const TITLE_MAX = 120;
+export const MESSAGE_MAX = 600;
 /** Màxim de línies del text de detall (salts de línia), perquè la postal sempre es pugui compondre. */
-export const MESSAGE_LINES = 6;
+export const MESSAGE_LINES = 12;
 /** Retalla a MESSAGE_LINES línies i treu les línies buides repetides. */
 export const limitLines = (s: string) =>
   s
@@ -44,12 +48,20 @@ export const limitLines = (s: string) =>
     .split('\n')
     .slice(0, MESSAGE_LINES)
     .join('\n');
-export const NAME_MAX = 40;
+export const NAME_MAX = 60;
 export const HITS_MIN = 1;
 export const HITS_MAX = 50;
 export const HITS_DEFAULT = 10;
 export const SCALE_MIN = 0.6;
 export const SCALE_MAX = 1.4;
+
+/** Mantes del tió (el marc de qui rep): mateix to pastel que el blau cel, amb sanefes diferents. */
+export const FRAMES = [
+  { id: 'cel', label: 'Blau cel', color: '#A9D6EF' },
+  { id: 'avet', label: 'Verd avet', color: '#A6D9B0' },
+  { id: 'mandarina', label: 'Mandarina', color: '#F6C391' },
+  { id: 'lila', label: 'Lila', color: '#CDB9EA' },
+] as const;
 
 export interface Gift {
   title: string;
@@ -59,9 +71,11 @@ export interface Gift {
   tio: number;
   /** Mida del títol (multiplicador sobre la mida automàtica). */
   scale: number;
+  /** Manta (marc) del tió: índex de FRAMES. */
+  frame: number;
 }
 
-export const EMPTY_GIFT: Gift = { title: '', message: '', from: '', hits: HITS_DEFAULT, tio: 0, scale: 1 };
+export const EMPTY_GIFT: Gift = { title: '', message: '', from: '', hits: HITS_DEFAULT, tio: 0, scale: 1, frame: 0 };
 
 export const PLACEHOLDER_TITLE = 'Escriu aquí el teu títol pel seu regal';
 export const PLACEHOLDER_MESSAGE = 'Escriu aquí el text que vulguis per acompanyar el val de regal';

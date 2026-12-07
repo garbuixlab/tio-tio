@@ -16,7 +16,7 @@ import { PREVIEW_KEY } from './Result';
 const PHONE_W = 390;
 const PHONE_H = Math.round((PHONE_W * 16) / 9);
 
-export default function Send({ gift }: { gift: Gift }) {
+export default function Send({ gift, onNew }: { gift: Gift; onNew: () => void }) {
   // El simulador (9:16) tan gran com hi càpiga.
   const [area, size] = useSize<HTMLDivElement>();
   const simW = Math.floor(Math.min(size.w, (size.h * 9) / 16));
@@ -60,17 +60,22 @@ export default function Send({ gift }: { gift: Gift }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))]">
-        <div className="-ml-3 h-11 shrink-0">
+      {/* Mòbil: una columna. Escriptori: text i botons a l'esquerra, el simulador a la dreta. */}
+      <main className="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-6 pb-4 pt-[max(4px,env(safe-area-inset-top))] lg:grid lg:max-w-[1240px] lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr_auto] lg:gap-x-16 lg:px-10 lg:pb-8">
+        <div className="-ml-3 h-11 shrink-0 lg:col-start-1">
           <BackButton label="Torna a la postal" onClick={() => backTo('/postal')} />
         </div>
-        <div className="flex shrink-0 items-baseline justify-between gap-3">
-          <StepLabel n={5}>Envia l’enllaç</StepLabel>
+        <div className="flex shrink-0 items-baseline justify-between gap-3 lg:col-start-1">
+          <StepLabel n={6}>Envia l’enllaç</StepLabel>
           <p className="truncate text-[14px] italic text-ink">Així ho veurà</p>
         </div>
 
         {/* La pàgina de qui rep, amb el seu marc blau, en una pantalla de mòbil reduïda */}
-        <div ref={area} className="mt-3 flex min-h-0 flex-1 justify-center">
+        <p className="hidden text-[17px] italic leading-snug text-ink lg:col-start-1 lg:row-start-3 lg:mt-4 lg:block">
+          Copia l’enllaç i envia’l on vulguis. A la dreta tens exactament el que veurà qui el rebi: pots picar el tió i obrir el regal per provar-ho.
+        </p>
+
+        <div ref={area} className="mt-3 flex min-h-0 flex-1 justify-center lg:col-start-2 lg:row-start-1 lg:mt-0 lg:items-center lg:[grid-row-end:-1]">
           {simW > 0 && (
             <div className="overflow-hidden bg-cream" style={{ width: simW, height: Math.round((simW * 16) / 9) }}>
               <iframe
@@ -83,13 +88,16 @@ export default function Send({ gift }: { gift: Gift }) {
           )}
         </div>
 
-        <div className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col gap-2">
+        <div className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col gap-2 lg:col-start-1 lg:row-start-5">
           <PixelButton onClick={copy}>Copia l’enllaç</PixelButton>
           {canShare && (
             <PixelButton variant="ghost" onClick={share}>
               Envia’l per…
             </PixelButton>
           )}
+          <button type="button" onClick={onNew} className="mx-auto min-h-[44px] text-[15px] text-ink underline underline-offset-4 hover:text-coral">
+            Crea un regal nou
+          </button>
         </div>
       </main>
       <Footer />

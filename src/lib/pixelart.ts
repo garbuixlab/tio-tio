@@ -196,3 +196,6 @@ export function clipOut([x, y, w, h]: readonly number[], W: number, H: number) {
 export function clipIn([x, y, w, h]: readonly number[], W: number, H: number) {
   return `inset(${(y / H) * 100}% ${100 - ((x + w) / W) * 100}% ${100 - ((y + h) / H) * 100}% ${(x / W) * 100}%)`;
 }
+
+/** Files buides a sota del dibuix de cada tió (el dormilega és més baix): per alinear-los tots a terra. */
+export const TIO_EMPTY_BOTTOM = TIO_SILHOUETTES.map((sil) => sil.length - 1 - sil.map((r) => r.includes('#')).lastIndexOf(true));

@@ -51,7 +51,7 @@ export default function Home({ onStart }: { onStart: () => void }) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="mx-auto w-full max-w-[480px] px-6 pt-[max(24px,env(safe-area-inset-top))] text-center">
+        <div className="mx-auto w-full max-w-[480px] px-6 pt-[max(clamp(56px,10vh,104px),env(safe-area-inset-top))] text-center">
           <motion.h1
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}

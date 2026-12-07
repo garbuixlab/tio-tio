@@ -1,39 +1,35 @@
 /*
- * So en 8 bits amb Web Audio (sense fitxers): la tonada de «Caga, tió» en bucle, fluixeta,
- * i efectes (cop de pal, caca que cau, regal que s'obre).
- * Els navegadors no deixen sonar res fins al primer toc: arrenca amb el primer gest de l'usuari.
+ * So amb Web Audio (sense fitxers): la tonada de «Caga, tió» en bucle continu, fluixeta, amb so 8-bit
+ * (com una consola antiga), i efectes (cop de pal, caca que cau, regal que s'obre).
+ * Els navegadors no deixen sonar res fins al primer toc: arrenca tan aviat com poden.
  *
- * MELODY: [nota MIDI, durada en temps]. 0 = silenci. Retoca-la aquí si cal afinar la tonada.
+ * Com un videojoc 8-bit: melodia amb ona quadrada estreta (pols del 25 %) picada i sense adorns, baix amb ona
+ * triangular i un cascavell de soroll molt fluix a contratemps.
+ *
+ * MELODY: [nota MIDI, durada en corxeres]. 0 = silenci. Retoca-la aquí si cal afinar la tonada.
  */
 type Note = readonly [number, number];
 
 /*
- * «El tió de Nadal», transcrita de la versió de referència (Sol major, ~100 bpm).
- * La tonada gira sobre Sol–La amb l'anacrusi «Re Re» i el motiu «Sol Fa# Sol La · Sol».
- * Una octava amunt perquè soni a consola de 8 bits. Corxera = 0,5 temps.
+ * Transcrit del tarareig de referència (Tio2.m4a), en Sol major. Cada línia és un compàs de 8 corxeres.
+ * Les notes de pas que es lliscaven en cantar s'han deixat com a notes netes.
  */
-const G = 79, A = 81, Fs = 78, D = 74, B = 83;
+const D = 74, E = 76, Fs = 78, G = 79, A = 81;
 const MELODY: Note[] = [
-  // Tió, tió… (Sol Sol Sol La · Sol) ×2
-  [G, 0.5], [G, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
-  [G, 0.5], [G, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
-  // Re Re · Sol Fa# Sol La · Sol ×2
-  [D, 0.5], [D, 0.5], [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1],
-  [D, 0.5], [D, 0.5], [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1],
-  // Fa# Sol La · Sol / Sol Fa# Sol La · Sol
-  [0, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1], [0, 1],
-  [G, 0.5], [Fs, 0.5], [G, 0.5], [A, 0.5], [G, 1.5], [0, 0.5],
-  // Pica, pica! (Sol La Sol La…) i tancament Re Re · Sol
-  [G, 0.5], [A, 0.5], [G, 0.5], [A, 0.5], [G, 0.5], [B, 0.5], [A, 1],
-  [D, 0.5], [D, 0.5], [G, 1], [0, 2],
+  [G, 2], [G, 1], [A, 1], [G, 2], [0, 2], //                 Ca-ga ti-ó,
+  [G, 1], [G, 1], [G, 1], [G, 1], [A, 1], [G, 3], //          a-met-lles i tor-ró,
+  [D, 1], [E, 1], [G, 1], [G, 1], [G, 1], [A, 1], [G, 2], //  no ca-guis a-ren-ga-des,
+  [D, 1], [E, 1], [G, 1], [G, 1], [G, 1], [A, 1], [G, 2], //  que són mas-sa sa-la-des,   (igual que l'anterior)
+  [G, 2], [G, 1], [Fs, 1], [E, 2], [D, 2], //                 ca-ga tor-rons,             (baixa)
+  [D, 1], [E, 1], [Fs, 1], [A, 1], [G, 4], //                 que són més bons!           (puja i acaba a casa)
+  [0, 4], [D, 1], [E, 1], [Fs, 2], //                         (respira i torna a començar)
 ];
-// Baix «oom-pah» (fonamental / quinta) seguint els acords: G G G G D G D G (un per compàs de 4 temps).
-const bar = (root: number, fifth: number): Note[] => [[root, 1], [fifth, 1], [root, 1], [fifth, 1]];
-const GB = bar(43, 50);
-const DB = bar(38, 45);
-const BASS: Note[] = [...GB, ...GB, ...GB, ...GB, ...DB, ...GB, ...DB, ...GB];
-// Percussió: «txic» de soroll a cada contratemps.
-const HATS: Note[] = Array.from({ length: 64 }, (_, i) => [i % 2 ? 1 : 0, 0.5] as Note);
+
+/** Acord de cada mig compàs (4 corxeres): fonamental MIDI del baix. */
+const CH_G = 43, CH_D = 38;
+const CHORDS = [CH_G, CH_G, CH_G, CH_G, CH_G, CH_D, CH_G, CH_G, CH_G, CH_D, CH_D, CH_G, CH_G, CH_D];
+/** Bucle, en corxeres (7 compassos). */
+const LOOP = 56;
 
 const BPM = 100;
 const BEAT = 60 / BPM;
@@ -42,6 +38,8 @@ const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let musicGain: GainNode | null = null;
+let pulse: PeriodicWave | null = null;
+let noise: AudioBuffer | null = null;
 let timer: number | null = null;
 let playing = false;
 let enabled = (() => {
@@ -62,12 +60,24 @@ function ensure(): AudioContext | null {
   master.gain.value = enabled ? 1 : 0;
   master.connect(ctx.destination);
   musicGain = ctx.createGain();
-  musicGain.gain.value = 0.045; // fluixet
+  musicGain.gain.value = 0.05; // fluixet
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 3200;
+  lp.frequency.value = 5000; // treu només l'aspror més aguda de l'ona quadrada
   musicGain.connect(lp).connect(master);
   return ctx;
+}
+
+/** Ona de pols amb cicle de treball `duty` (0.25 = el so típic de consola 8-bit). */
+function pulseWave(c: AudioContext, duty = 0.25) {
+  const N = 32;
+  const re = new Float32Array(N);
+  const im = new Float32Array(N);
+  for (let n = 1; n < N; n++) {
+    re[n] = (2 / (n * Math.PI)) * Math.sin(2 * Math.PI * n * duty);
+    im[n] = (2 / (n * Math.PI)) * (1 - Math.cos(2 * Math.PI * n * duty));
+  }
+  return c.createPeriodicWave(re, im);
 }
 
 function tone(freq: number, t: number, dur: number, type: OscillatorType, out: AudioNode, vol = 1) {
@@ -90,53 +100,102 @@ function startMusic() {
   if (playing || !ensure()) return;
   playing = true;
   const c = ctx!;
+  const out = musicGain!;
+  pulse ??= pulseWave(c, 0.25);
+  if (!noise) {
+    noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.2), c.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const E8 = BEAT / 2; // durada d'una corxera
   const t0 = c.currentTime + 0.1;
-  // Cada pista porta el seu propi cursor (en temps absoluts) i fa bucle per separat.
-  const track = (notes: Note[], type: OscillatorType, vol: number, gate: number) => {
-    let i = 0;
-    let at = t0;
-    return (horizon: number) => {
-      while (at < horizon) {
-        const [n, d] = notes[i];
-        // Si la pestanya ha estat en segon pla, salta les notes passades en lloc d'amuntegar-les.
-        if (n && at >= c.currentTime) tone(midi(n), at, d * BEAT * gate, type, musicGain!, vol);
-        at += d * BEAT;
-        i = (i + 1) % notes.length;
-      }
-    };
+
+  /** Volum per esglaons, com les consoles (que només tenien 16 nivells): baixa a salts, no suau. */
+  const steps = (g: GainNode, at: number, len: number, levels: number[], every: number) => {
+    g.gain.setValueAtTime(0, at);
+    levels.forEach((v, k) => {
+      if (k * every < len) g.gain.setValueAtTime(v, at + k * every);
+    });
+    g.gain.setValueAtTime(0, at + len);
   };
-  const lead = track(MELODY, 'square', 0.5, 0.8);
-  const bass = track(BASS, 'triangle', 1, 0.7);
-  // Soroll blanc curt per a la percussió.
-  const noise = c.createBuffer(1, c.sampleRate * 0.05, c.sampleRate);
-  const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  let hi = 0;
-  let hat = t0;
-  const hats = (horizon: number) => {
-    while (hat < horizon) {
-      const [on, d] = HATS[hi];
-      if (on && hat >= c.currentTime) {
-        const src = c.createBufferSource();
-        const g = c.createGain();
-        const hp = c.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 6000;
-        src.buffer = noise;
-        g.gain.setValueAtTime(0.25, hat);
-        g.gain.exponentialRampToValueAtTime(0.001, hat + 0.04);
-        src.connect(hp).connect(g).connect(musicGain!);
-        src.start(hat);
-      }
-      hat += d * BEAT;
-      hi = (hi + 1) % HATS.length;
+
+  /** Nota de la melodia: ona de pols del 25 % amb volum pla, que s'encén i s'apaga de cop (com un videojoc). */
+  const lead = (at: number, f: number, dur: number) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.setPeriodicWave(pulse!);
+    o.frequency.value = f;
+    const len = dur * 0.8; // notes picades
+    steps(g, at, len, [0.42, 0.36], 0.08);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + len + 0.01);
+  };
+
+  // Melodia (fa bucle sola, sense aturar-se).
+  let mi = 0;
+  let mAt = t0;
+  const melody = (horizon: number) => {
+    while (mAt < horizon) {
+      const [n, d] = MELODY[mi];
+      const dur = d * E8;
+      // Si la pestanya ha estat en segon pla, salta les notes passades en lloc d'amuntegar-les.
+      if (n && mAt >= c.currentTime) lead(mAt, midi(n), dur);
+      mAt += dur;
+      mi = (mi + 1) % MELODY.length;
     }
   };
+
+  /** Triangle del baix (el «baix» de les consoles). */
+  const tri = (at: number, f: number, dur: number) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.6, at);
+    g.gain.setValueAtTime(0.6, at + dur * 0.8);
+    g.gain.linearRampToValueAtTime(0, at + dur);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + dur + 0.02);
+  };
+
+  /** Picarol: un «tss» de soroll agut i curtíssim. */
+  const jingle = (at: number, vol: number) => {
+    const s = c.createBufferSource();
+    s.buffer = noise;
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 7000;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+    s.connect(hp).connect(g).connect(out);
+    s.start(at);
+    s.stop(at + 0.08);
+  };
+
+  // Baix i picarol, per corxeres.
+  let step = 0;
+  const rhythm = (horizon: number) => {
+    while (t0 + step * E8 < horizon) {
+      const at = t0 + step * E8;
+      const i = step % LOOP; // corxera dins el bucle
+      step++;
+      if (at < c.currentTime) continue;
+      const pos = i % 8; // corxera dins el compàs
+      const root = CHORDS[Math.floor(i / 4)];
+      // Baix de videojoc a cada temps: fonamental i la mateixa una octava amunt, curtet («um-pa»).
+      if (pos % 2 === 0) tri(at, midi(pos % 4 === 0 ? root : root + 12), BEAT * 0.45);
+      // Cascavell curt a contratemps, fluix.
+      else jingle(at, 0.14);
+    }
+  };
+
   const tick = () => {
     const horizon = c.currentTime + 1.2;
-    lead(horizon);
-    bass(horizon);
-    hats(horizon);
+    melody(horizon);
+    rhythm(horizon);
   };
   tick();
   timer = window.setInterval(tick, 250);
@@ -153,7 +212,13 @@ export function unlockAudio() {
   const c = ensure();
   if (!c) return;
   if (c.state === 'suspended') void c.resume();
-  if (enabled) startMusic();
+  // Dins el simulador de la pantalla d'enviar (iframe) només sonen els efectes: la música és la de la pàgina.
+  if (enabled && window.self === window.top) startMusic();
+}
+
+/** L'àudio ja sona (el navegador l'ha deixat arrencar). */
+export function audioRunning() {
+  return ctx?.state === 'running';
 }
 
 export function isSoundOn() {

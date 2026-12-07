@@ -11,7 +11,7 @@ import TioStage, { IdleTio, type HitResult } from '../components/TioStage';
 import { PageFrame } from '../components/FestiveFrame';
 import { usePixel, useSize } from '../components/PixelArt';
 import GiftBox from '../components/GiftBox';
-import Postal from '../components/Postal';
+import Postal, { POSTAL_RATIO } from '../components/Postal';
 import DesktopNav from '../components/DesktopNav';
 import { BackButton, PixelButton, Toast, useToast } from '../components/ui';
 import { decodeGift } from '../lib/link';
@@ -57,30 +57,20 @@ function PreviewBar() {
   );
 }
 
-/** Mòbil: la postal (9:16) tan gran com hi càpiga, sense scroll. A escriptori mana la mida de `className`. */
-function FitPostal({ gift, className }: { gift: NonNullable<ReturnType<typeof decodeGift>>; className: string }) {
+/** La postal (4:5) tan gran com hi càpiga, sense scroll. A escriptori, l'espai el fixa `areaClass`. */
+function FitPostal({ gift, className, areaClass }: { gift: NonNullable<ReturnType<typeof decodeGift>>; className: string; areaClass: string }) {
   const [area, size] = useSize<HTMLDivElement>();
-  const w = Math.floor(Math.min(size.w, (size.h * 9) / 16));
+  const w = Math.floor(Math.min(size.w, size.h * POSTAL_RATIO));
   return (
-    <div ref={area} className="flex min-h-0 w-full flex-1 justify-center lg:block" style={{ ['--pw' as string]: `${w}px` }}>
-      {w > 0 && <Postal gift={gift} placeholders={false} className={`w-[var(--pw)] self-start ${className}`} />}
+    <div ref={area} className={`flex min-h-0 w-full flex-1 justify-center ${areaClass}`}>
+      {w > 0 && <Postal gift={gift} placeholders={false} className={`self-center lg:self-start ${className}`} style={{ width: w }} />}
     </div>
   );
 }
 
-/** Qui rep veu tota la pàgina dins el marc blau nadalenc. */
-export default function Receive() {
+/** Qui rep veu tota la pàgina dins la manta (el marc nadalenc) que ha triat qui l'envia. */
+export default function Receive({ onNew }: { onNew: () => void }) {
   const p = usePixel();
-  return (
-    <PageFrame p={p}>
-      <ReceiveInner />
-    </PageFrame>
-  );
-}
-
-function ReceiveInner() {
-  const reduce = useReducedMotion();
-  const preview = usePreview();
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
     const on = () => setHash(window.location.hash);
@@ -88,6 +78,17 @@ function ReceiveInner() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const gift = useMemo(() => decodeGift(hash), [hash]);
+  return (
+    <PageFrame p={p} variant={gift?.frame ?? 0}>
+      <ReceiveInner onNew={onNew} hash={hash} gift={gift} />
+    </PageFrame>
+  );
+}
+
+function ReceiveInner({ onNew, hash, gift }: { onNew: () => void; hash: string; gift: ReturnType<typeof decodeGift> }) {
+  const reduce = useReducedMotion();
+  const preview = usePreview();
+  const embedded = window.self !== window.top;
 
   const [stage, setStage] = useState<Stage>('intro');
   const [hits, setHits] = useState(0);
@@ -149,6 +150,8 @@ function ReceiveInner() {
     } catch {
       /* ignora */
     }
+    // Qui rep fa el seu propi regal: comença en blanc (no veu el text de cap altre regal).
+    if (!preview && window.self === window.top) onNew(); // dins el simulador d'enviar, no toquis l'esborrany
     navigate(preview ? '/postal' : '/');
   };
 
@@ -240,7 +243,7 @@ function ReceiveInner() {
             </div>
 
             <div className="flex flex-1 items-center">
-              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} className="aspect-[10/9.5] w-full lg:mx-auto lg:aspect-[16/10] lg:w-[min(100%,calc((var(--fh)-300px)*1.6))]" />
+              <TioStage tio={gift.tio} onHit={onHit} onGift={openGift} className="aspect-[10/9.5] w-full lg:mx-auto lg:w-[min(100%,calc((var(--fh)-300px)*1.05))]" />
             </div>
 
             {/* Comptador de cops en píxels */}
@@ -306,6 +309,11 @@ function ReceiveInner() {
               }}
             />
           </div>
+          {/* Mòbil: el missatge a dalt de la postal (a escriptori va al costat, amb els botons) */}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4 }} className="mb-4 shrink-0 lg:hidden">
+            <h1 className="text-balance font-goth text-[clamp(36px,11vw,48px)] leading-[0.8] tracking-[-0.04em] text-coral">{from ? `Un regal de ${from}` : 'El teu regal'}</h1>
+            <p className="mt-2 text-[15px] italic leading-snug text-ink">Guarda’t la postal o comparteix-la. I si vols, torna-li el regal amb un tió teu.</p>
+          </motion.div>
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 140, scaleY: 0.15, scaleX: 0.6 }}
             animate={{ opacity: 1, y: 0, scaleY: 1, scaleX: 1 }}
@@ -313,17 +321,18 @@ function ReceiveInner() {
             style={{ originY: 1 }}
             className="flex min-h-0 flex-1 lg:block"
           >
-            <FitPostal gift={gift} className="lg:mx-auto lg:h-[calc(var(--fh)-136px)] lg:w-[calc((var(--fh)-136px)*0.5625)] lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
+            <FitPostal gift={gift} areaClass="lg:h-[calc(var(--fh)-136px)] lg:w-[min(calc((var(--fh)-136px)*0.8),calc(100vw-620px))] lg:flex-none" className="lg:shadow-[0_24px_60px_-30px_rgb(43_32_30/0.35)]" />
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.6 }} className="mt-[clamp(12px,2.4vh,24px)] flex shrink-0 flex-col items-stretch gap-2 lg:mt-0 lg:gap-3">
             <div className="mb-6 hidden lg:block">
               <h1 className="font-goth text-[56px] leading-[0.8] tracking-[-0.04em] text-coral">{from ? `Un regal de ${from}` : 'El teu regal'}</h1>
               <p className="mt-3 text-[17px] italic leading-snug text-ink">Guarda’t la postal o comparteix-la. I si vols, torna-li el regal amb un tió teu.</p>
             </div>
-            <PixelButton onClick={shareImage} disabled={busy}>
+            {/* Dins el simulador d'enviar (iframe) els botons només es mostren: no es pot compartir ni obrir un editor dins l'editor. */}
+            <PixelButton onClick={shareImage} disabled={busy || embedded}>
               {busy ? 'Preparant…' : 'Comparteix la postal'}
             </PixelButton>
-            <PixelButton variant="ghost" onClick={makeYours}>
+            <PixelButton variant="ghost" onClick={makeYours} disabled={embedded}>
               Fes el teu regal
             </PixelButton>
           </motion.div>

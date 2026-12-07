@@ -183,6 +183,9 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
                 </li>
               ))}
             </ol>
+            <p className="mt-5 border-t border-coral/25 pt-4 text-[14px] italic leading-snug text-ink/80">
+              No guardem cap dada ni informació de cap mena: no hi ha comptes ni servidor que ho desi. El regal només existeix dins l’enllaç que envies.
+            </p>
             <PixelButton className="mt-6" onClick={onClose}>
               Som-hi!
             </PixelButton>

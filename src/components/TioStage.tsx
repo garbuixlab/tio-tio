@@ -44,6 +44,8 @@ const TAIL = { c: 44, r: 24 };
 /** Al SVG del pal, cada píxel fa 6,52 unitats sobre 124 d'amplada. */
 const STICK_PX = 6.52;
 const STICK_VW = 124;
+/** Punta del pal (on pica), en unitats del SVG des de l'esquerra. */
+const STICK_TIP = 13;
 const DROP_W = 17; // % de l'amplada de l'escena
 const CREAM = '#FFF8EB';
 /** Lloc del regal final (centre, a terra): les coses que caga no hi cauen mai, perquè el regal quedi sol i es vegi clar. */
@@ -226,16 +228,25 @@ export default function TioStage({
    * Si piques des de l'esquerra del tió, el pal apunta cap a la dreta (mirall); des de la dreta, cap a l'esquerra.
    */
   const [flip, setFlip] = useState(false);
+  const flipRef = useRef(false);
   const place = (x: number, y: number) => {
     if (!stick.current) return;
     const k = stickWRef.current / STICK_VW;
     const cell = STICK_PX * k;
     const r = tioRef.current?.getBoundingClientRect();
-    const f = !!r && x < r.left + r.width / 2;
-    setFlip(f);
-    const tipX = f ? STICK_VW - 13 : 13;
+    if (r) {
+      // Histèresi: només canvia de costat quan el punter ha passat prou el mig del tió (sense pampallugues al centre).
+      const mid = r.left + r.width / 2;
+      const band = r.width * 0.12;
+      const f = flipRef.current ? x < mid + band : x < mid - band;
+      if (f !== flipRef.current) {
+        flipRef.current = f;
+        setFlip(f);
+      }
+    }
     const snap = (v: number) => Math.round(v / cell) * cell;
-    stick.current.style.transform = `translate3d(${snap(x - tipX * k)}px, ${snap(y - 16 * k)}px, 0)`;
+    // La punta (x = 13 del SVG) sempre sota el punter; el mirall gira al voltant de la punta.
+    stick.current.style.transform = `translate3d(${snap(x - STICK_TIP * k)}px, ${snap(y - 16 * k)}px, 0)`;
   };
 
   const doSwing = () => {
@@ -298,19 +309,23 @@ export default function TioStage({
   };
 
   /*
-   * Amb ratolí, el pal és el cursor de tota la pàgina mentre l'escena és a la pantalla
-   * (la classe `stick-page` amaga el cursor del sistema). Clicar a qualsevol lloc fa el gest de picar.
+   * Amb ratolí, el pal fa de cursor només dins l'escena del tió (la classe `stick-zone` hi amaga el cursor del sistema).
+   * Sobre el regal, en canvi, surt la mà de clicar i el pal s'amaga.
    */
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add('stick-page');
+    const inside = (e: PointerEvent) => {
+      const z = zone.current?.getBoundingClientRect();
+      if (!z) return false;
+      const over = e.clientX >= z.left && e.clientX <= z.right && e.clientY >= z.top && e.clientY <= z.bottom;
+      return over && !(e.target as Element | null)?.closest?.('[data-gift]');
+    };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       place(e.clientX, e.clientY);
-      setStickOn(true);
+      setStickOn(inside(e));
     };
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || !inside(e)) return;
       place(e.clientX, e.clientY);
       doSwing();
     };
@@ -319,7 +334,6 @@ export default function TioStage({
     window.addEventListener('pointerdown', down);
     document.documentElement.addEventListener('mouseleave', leave);
     return () => {
-      root.classList.remove('stick-page');
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerdown', down);
       document.documentElement.removeEventListener('mouseleave', leave);
@@ -342,7 +356,7 @@ export default function TioStage({
     <div
       ref={zone}
       style={g ? { ...style, width: g.cols * g.px, height: g.rows * g.px } : style}
-      className={`relative select-none touch-manipulation ${className}`}
+      className={`stick-zone relative select-none touch-manipulation ${className}`}
       onPointerDown={onPointerDown}
     >
       {/* Tió, centrat */}
@@ -466,13 +480,19 @@ export default function TioStage({
         className="pointer-events-none fixed left-0 top-0 z-[60]"
         style={{ width: stickW, height: (stickW * 209) / STICK_VW, opacity: stickOn ? 1 : 0, transition: 'opacity 120ms' }}
       >
-        <Stick
+        {/* Mirall al voltant de la punta: en canviar de costat, el pal gira suaument sense moure la punta */}
+        <div
           className="h-full w-full"
-          style={{
-            transform: `translateY(${swing ? Math.round((2 * stickW * STICK_PX) / STICK_VW) : 0}px) scaleX(${flip ? -1 : 1})`,
-            transition: swing ? 'transform 60ms steps(2)' : 'transform 160ms steps(2)',
-          }}
-        />
+          style={{ transform: `scaleX(${flip ? -1 : 1})`, transformOrigin: `${(STICK_TIP / STICK_VW) * 100}% 0`, transition: 'transform 180ms cubic-bezier(.3,.7,.4,1)' }}
+        >
+          <Stick
+            className="h-full w-full"
+            style={{
+              transform: `translateY(${swing ? Math.round((2 * stickW * STICK_PX) / STICK_VW) : 0}px)`,
+              transition: swing ? 'transform 60ms steps(2)' : 'transform 160ms steps(2)',
+            }}
+          />
+        </div>
       </div>,
         document.body,
       )}

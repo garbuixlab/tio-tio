@@ -55,5 +55,10 @@ export function useDraft() {
   const startNew = useCallback(() => {
     if (takeSent()) setGift(EMPTY_GIFT);
   }, []);
-  return [gift, update, startNew] as const;
+  /** Regal en blanc: esborra el text i torna als valors inicials. */
+  const reset = useCallback(() => {
+    takeSent();
+    setGift(EMPTY_GIFT);
+  }, []);
+  return [gift, update, startNew, reset] as const;
 }

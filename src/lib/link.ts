@@ -2,7 +2,7 @@
  * L'enllaç del regal: tot va codificat al fragment (#), sense servidor ni comptes.
  * Format: /t#<base64url(JSON)>. Tot es valida en llegir-lo (mai no ens fiem de l'enllaç).
  */
-import { limitLines, clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, SCALE_MAX, SCALE_MIN, TIOS, TITLE_MAX, type Gift } from './model';
+import { FRAMES, limitLines, clamp, HITS_MAX, HITS_MIN, MESSAGE_MAX, NAME_MAX, SCALE_MAX, SCALE_MIN, TIOS, TITLE_MAX, type Gift } from './model';
 
 const toB64Url = (s: string) => {
   const bytes = new TextEncoder().encode(s);
@@ -25,6 +25,7 @@ export function encodeGift(g: Gift): string {
       f: g.from.trim() || undefined,
       n: g.hits,
       m: g.tio,
+      k: g.frame || undefined,
       s: g.scale === 1 ? undefined : Math.round(g.scale * 100) / 100,
     }),
   );
@@ -45,6 +46,7 @@ export function decodeGift(hash: string): Gift | null {
       hits: Math.round(clamp(num(o.n, 10), HITS_MIN, HITS_MAX)),
       tio: Math.round(clamp(num(o.m, 0), 0, TIOS.length - 1)),
       scale: clamp(num(o.s, 1), SCALE_MIN, SCALE_MAX),
+      frame: Math.round(clamp(num(o.k, 0), 0, FRAMES.length - 1)),
     };
   } catch {
     return null;

@@ -30,6 +30,8 @@ const LID: R[] = [
 ];
 
 const BODY: R[] = [
+  // vora de dalt de la capsa (tapada per la tapa quan és tancada; es veu en obrir-la)
+  [2.8, 25.2, 45.27, 2.8],
   [2.8, 53.2, 45.27, 2.8],
   [2.8, 25.2, 2.8, 28],
   [45.27, 25.2, 2.8, 28],

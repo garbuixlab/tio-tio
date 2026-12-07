@@ -1,12 +1,12 @@
 /*
- * Genera la postal com a imatge PNG 1080×1920 (9:16, format stories) per compartir-la.
+ * Genera la postal com a imatge PNG 1080×1350 (4:5, format d'imatge de les xarxes) per compartir-la.
  * Repinta el mateix disseny que <Postal> sobre un canvas, amb les mateixes proporcions (u = 1 % de l'amplada).
  */
-import { shrinkStep, titleSize } from '../components/Postal';
+import { solveFit, titleSize } from '../components/Postal';
 import { FLAKE_SRC, GARBUIX_RATIO, GARBUIX_SRC, TIOS, type Gift } from './model';
 
 const W = 1080;
-const H = 1920;
+const H = 1350;
 const CORAL = '#FF716C';
 const INK = '#2B201E';
 
@@ -72,19 +72,17 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
   };
 
   // Peu: tió + regal i text de detall
-  const tw = inner * 0.5;
+  const tw = inner * 0.4;
   const th = (tw * t.h) / t.w;
   const fromH = from ? 3 * u + 4.4 * u * 1.25 : 0;
 
-  // Mateix ordre d'encongiment que a la pantalla: títol, després text de detall, després títol
-  let k = 1;
-  let m = 1;
+  // Mateix ordre d'encongiment que a la pantalla (títol, després text de detall, després títol), de manera contínua.
   let size = 0;
   let lines: string[] = [];
   let msg: string[] = [];
   let msgSize = 0;
   let msgLh = 0;
-  for (let i = 0; i < 40; i++) {
+  const layout = (k: number, m: number) => {
     msgSize = 4.6 * u * m;
     msgLh = msgSize * 1.375;
     ctx.font = `italic ${msgSize}px "IBM Plex Serif"`;
@@ -94,11 +92,10 @@ export async function renderPostal(gift: Gift): Promise<Blob> {
     setSpacing(`${-0.04 * size}px`);
     lines = wrap(ctx, title, inner);
     const footH = th + (msg.length ? 4 * u + msg.length * msgLh : 0);
-    const need = lines.length * size * 0.8 + fromH + 4 * u + footH;
-    const next = need > H - 18 * u ? shrinkStep(k, m) : null;
-    if (!next) break;
-    [k, m] = next;
-  }
+    return lines.length * size * 0.8 + fromH + 4 * u + footH <= H - 18 * u;
+  };
+  const [k, m] = solveFit(layout);
+  layout(k, m);
   ctx.fillStyle = CORAL;
   let y = 9 * u;
   for (const line of lines) {
